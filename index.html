@@ -13647,7 +13647,7 @@ function tileFacade(mat) {
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
         varying float vSeed;
         varying vec2 vFacadeScale;`).replace("#include <map_fragment>", `
-        vec2 fUv = vUv * vFacadeScale + vec2(floor(vSeed * 7.0) * 0.37, floor(vSeed * 13.0) * 0.29);
+        vec2 fUv = vMapUv * vFacadeScale + vec2(floor(vSeed * 7.0) * 0.37, floor(vSeed * 13.0) * 0.29);
         vec4 sampledDiffuseColor = texture2D(map, fUv);
         diffuseColor *= sampledDiffuseColor;
       `).replace("#include <emissivemap_fragment>", `

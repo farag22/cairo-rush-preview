@@ -4207,4 +4207,6 @@ window.__game={people:zzPeopleN,signals:zzSignalN,parked:zzParkedN,state:re,scen
   for(var q=0;q<cand.length;q++){var nx2=c.pos.x+cand[q][0],nz2=c.pos.y+cand[q][1];if(ib(nx2,nz2))continue;var pc=window.__pc||[],clear=true;for(var pz=0;pz<pc.length;pz++){if(Math.hypot(pc[pz][0]-nx2,pc[pz][1]-nz2)<5){clear=false;break;}}if(!clear)continue;c.pos.x=nx2;c.pos.y=nz2;window.__laneOff=Math.round(q===0?3.4:-3.4);break;}
  }
  setTimeout(fix,1200);
+ var zzOnce=false;function zzAgain(){if(zzOnce)return;zzOnce=true;setTimeout(fix,1600);}
+ window.addEventListener("pointerdown",zzAgain,true);window.addEventListener("keydown",zzAgain,true);window.addEventListener("click",zzAgain,true);
 })();

@@ -4201,7 +4201,7 @@ window.__game={people:zzPeopleN,signals:zzSignalN,parked:zzParkedN,state:re,scen
   var best=null;
   for(var i=0;i<rd.length;i++){var r=rd[i];for(var k=0;k<r.pts.length;k++){var p=r.pts[k];if(ib(p.x,p.z))continue;var d=Math.hypot(p.x-c.pos.x,p.z-c.pos.y);if(!best||d<best.d)best={d:d,x:p.x,z:p.z,i:i,k:k};}}
   if(best){c.pos.x=best.x;c.pos.y=best.z;c.speed=0;window.__spawnFixed={x:best.x,z:best.z,d:Math.round(best.d)};var rr2=rd[best.i],pa=rr2.pts[Math.max(0,best.k-1)],pb2=rr2.pts[Math.min(rr2.pts.length-1,best.k+1)];var thx=pb2.x-pa.x,thz=pb2.z-pa.z,thl=Math.hypot(thx,thz)||1;c.heading=Math.atan2(thx/thl,thz/thl);window.__spawnHeading=Math.round(c.heading*57.3);}
-  var hx=Math.sin(c.heading||0),hz=Math.cos(c.heading||0),rx=hz,rz=-hx;
+  var hx=Math.sin(c.heading||0),hz=Math.cos(c.heading||0),rx=-hz,rz=hx;
   var cand=[];for(var ff=-3;ff<=3;ff++){cand.push([rx*3.4+hx*ff*4,rz*3.4+hz*ff*4]);}
   cand.push([-rx*3.4,-rz*3.4]);
   for(var q=0;q<cand.length;q++){var nx2=c.pos.x+cand[q][0],nz2=c.pos.y+cand[q][1];if(ib(nx2,nz2))continue;var pc=window.__pc||[],clear=true;for(var pz=0;pz<pc.length;pz++){if(Math.hypot(pc[pz][0]-nx2,pc[pz][1]-nz2)<5){clear=false;break;}}if(!clear)continue;c.pos.x=nx2;c.pos.y=nz2;window.__laneOff=Math.round(q===0?3.4:-3.4);break;}

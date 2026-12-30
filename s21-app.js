@@ -4100,7 +4100,7 @@ function zzParked(){
 function zzClamp(){
  if(!window.__rg){var G2=new Map(),R2=window.__roads||[];for(var i=0;i<R2.length;i++){var r=R2[i],hp=r.half;for(var k=0;k<r.pts.length;k++){var p=r.pts[k],key=Math.floor(p.x/14)+":"+Math.floor(p.z/14),a=G2.get(key);if(!a){a=[];G2.set(key,a);}a.push({x:p.x,z:p.z,h:hp});}}window.__rg=G2;}
  var cx=Math.floor(re.pos.x/14),cz=Math.floor(re.pos.y/14),best=null,bd=1e9;
- for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){var a=window.__rg.get((cx+i)+":"+(cz+j));if(!a)continue;for(var q=0;q<a.length;q++){var d=Math.hypot(a[q].x-re.pos.x,a[q].z-re.pos.y);if(d<bd){bd=d;best=a[q];}}}
+ for(var i=-3;i<=3;i++)for(var j=-3;j<=3;j++){var a=window.__rg.get((cx+i)+":"+(cz+j));if(!a)continue;for(var q=0;q<a.length;q++){var d=Math.hypot(a[q].x-re.pos.x,a[q].z-re.pos.y);if(d<bd){bd=d;best=a[q];}}}
  if(!best)return;var lim=Math.max(2.2,best.h-0.9);
  if(bd>lim){var k2=(bd-lim)/bd;re.pos.x+=(best.x-re.pos.x)*k2;re.pos.y+=(best.z-re.pos.y)*k2;re.speed*=.93;}
 }

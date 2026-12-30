@@ -13036,14 +13036,12 @@ var carBody = new Zl();
 car.add(carBody);
 scene.add(car);
 var paintMat = new _d({
-  color: 15659510,
-  metalness: 0.55,
-  roughness: 0.14,
+  color: 9313067,
+  metalness: 0.62,
+  roughness: 0.19,
   clearcoat: 1,
-  clearcoatRoughness: 0.04,
-  envMapIntensity: 1.8,
-  sheen: 0.3,
-  sheenColor: new ts(14674175)
+  clearcoatRoughness: 0.05,
+  envMapIntensity: 1.7
 });
 var trimMat = new vd({ color: 1316378, roughness: 0.45, metalness: 0.55 });
 var glassMat = new _d({
@@ -13114,6 +13112,9 @@ part(roundedBox(0.07, 0.42, 0.1, 0.02, 2), trimMat, -0.74, 1.06, 0.3).rotation.x
 part(roundedBox(0.07, 0.42, 0.1, 0.02, 2), trimMat, 0.74, 1.06, 0.3).rotation.x = -0.62;
 part(roundedBox(0.07, 0.44, 0.12, 0.02, 2), trimMat, -0.72, 1.08, -1.36).rotation.x = 0.58;
 part(roundedBox(0.07, 0.44, 0.12, 0.02, 2), trimMat, 0.72, 1.08, -1.36).rotation.x = 0.58;
+part(roundedBox(1.4, 0.46, 0.07, 0.03, 2), glassMat, 0, 1.13, -1.33).rotation.x = 0.55;
+part(roundedBox(1.52, 0.07, 0.16, 0.02, 2), trimMat, 0, 0.93, -2.02);
+part(roundedBox(0.9, 0.02, 0.02, 0.01, 2), chromeMat, 0, 0.96, -2.04);
 for (const [ax, az] of [[-0.9, 1.4], [0.9, 1.4], [-0.92, -1.42], [0.92, -1.42]]) {
   const arch = new Vs(new cd(0.45, 0.055, 6, 14, Math.PI), trimMat);
   arch.position.set(ax, 0.37, az);
@@ -13530,8 +13531,8 @@ function setFov() {
 function updateCamera(dt2) {
   const dx = Math.sin(S.heading), dz = Math.cos(S.heading);
   const sp2 = clamp(Math.abs(S.along) / MAXV, 0, 1);
-  const back = 5.1 + sp2 * 1.4;
-  const height = 2.3 + sp2 * 0.24;
+  const back = 6.3 + sp2 * 1.6;
+  const height = 2.55 + sp2 * 0.25;
   const k = 1 - Math.exp(-8 * dt2);
   camPos.x = lerp(camPos.x, S.pos.x - dx * back, k);
   camPos.y = lerp(camPos.y, height, k);

@@ -11740,6 +11740,131 @@ function makeHeadlightCone(color = 16773842) {
     mat.uniforms.uOpacity.value = f;
   } };
 }
+function addStreetLevel({ scene: scene2, buildingMesh: buildingMesh2, shadow = true, density = 1 }) {
+  const rnd = seeded(778811);
+  const count = buildingMesh2.count;
+  const m2 = new lr();
+  const pos = new Li();
+  const quat = new Ii();
+  const scale = new Li();
+  const bandGeo = new Gs(1, 1, 1);
+  const bandMat = new vd({ color: 1778218, roughness: 0.28, metalness: 0.45, emissive: 16764826, emissiveIntensity: 0 });
+  const bands = new Qc(bandGeo, bandMat, count);
+  bands.castShadow = shadow;
+  const awnMat = new vd({ color: 9059124, roughness: 0.85, metalness: 0.05 });
+  const awnings = new Qc(bandGeo, awnMat, count);
+  awnings.castShadow = shadow;
+  const setMat = new vd({ color: 11773844, roughness: 0.95, metalness: 0.02 });
+  const setbacks = new Qc(bandGeo, setMat, Math.max(1, Math.round(count * 0.45)));
+  setbacks.castShadow = shadow;
+  const antGeo = new vu(0.08, 0.05, 1, 5);
+  antGeo.translate(0, 0.5, 0);
+  const antMat = new vd({ color: 4869975, roughness: 0.6, metalness: 0.7 });
+  const antennas = new Qc(antGeo, antMat, Math.max(1, Math.round(count * 0.35)));
+  const col = new ts();
+  const q = new Ii();
+  const one = new Li(1, 1, 1);
+  let nB = 0, nA = 0, nS = 0, nAn = 0;
+  for (let i = 0; i < count; i++) {
+    buildingMesh2.getMatrixAt(i, m2);
+    m2.decompose(pos, quat, scale);
+    const w = scale.x, h2 = scale.y, d2 = scale.z;
+    if (h2 < 8) continue;
+    if (nB < bands.count) {
+      m2.compose(new Li(pos.x, 1.55, pos.z), quat, new Li(w + 0.35, 3.1, d2 + 0.35));
+      bands.setMatrixAt(nB, m2);
+      col.setHex(1448996).multiplyScalar(0.8 + rnd() * 0.4);
+      bands.setColorAt(nB, col);
+      nB++;
+    }
+    if (nA < awnings.count && rnd() < 0.45 * density) {
+      m2.compose(new Li(pos.x, 3.35, pos.z), quat, new Li(w + 0.9, 0.22, d2 + 0.9));
+      awnings.setMatrixAt(nA, m2);
+      col.setHex([9059124, 3100490, 7033648, 3817298][nA % 4]).multiplyScalar(0.85 + rnd() * 0.3);
+      awnings.setColorAt(nA, col);
+      nA++;
+    }
+    if (h2 > 22 && nS < setbacks.count && rnd() < 0.6) {
+      const sh2 = h2 * (0.1 + rnd() * 0.16);
+      m2.compose(new Li(pos.x, h2 + sh2 / 2, pos.z), quat, new Li(w * 0.62, sh2, d2 * 0.62));
+      setbacks.setMatrixAt(nS, m2);
+      col.setHex(11773844).multiplyScalar(0.8 + rnd() * 0.35);
+      setbacks.setColorAt(nS, col);
+      nS++;
+    }
+    if (nAn < antennas.count && h2 > 18 && rnd() < 0.4) {
+      const ah2 = 2.5 + rnd() * 5;
+      m2.compose(new Li(pos.x + (rnd() - 0.5) * w * 0.5, h2, pos.z + (rnd() - 0.5) * d2 * 0.5), quat, new Li(1, ah2, 1));
+      antennas.setMatrixAt(nAn, m2);
+      nAn++;
+    }
+  }
+  bands.count = nB;
+  awnings.count = nA;
+  setbacks.count = nS;
+  antennas.count = nAn;
+  for (const mesh of [bands, awnings, setbacks, antennas]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene2.add(mesh);
+  }
+  return { bands, awnings, setbacks, antennas, counts: { bands: nB, awnings: nA, setbacks: nS, antennas: nAn }, bandMat };
+}
+function addTrees({ scene: scene2, roads, isWater: isWater2, shadow = true, maxTrees = 900 }) {
+  const rnd = seeded(424242);
+  const trunkGeo = new vu(0.16, 0.24, 3.2, 6);
+  trunkGeo.translate(0, 1.6, 0);
+  const trunkMat = new vd({ color: 4864554, roughness: 0.95, metalness: 0 });
+  const trunks = new Qc(trunkGeo, trunkMat, maxTrees);
+  trunks.castShadow = shadow;
+  const canopyGeo = new id(1, 1);
+  const canopyMat = new vd({ color: 4151858, roughness: 0.9, metalness: 0, flatShading: true });
+  const canopies = new Qc(canopyGeo, canopyMat, maxTrees);
+  canopies.castShadow = shadow;
+  const m2 = new lr();
+  const q = new Ii();
+  const col = new ts();
+  const one = new Li(1, 1, 1);
+  let n = 0;
+  for (const r of roads) {
+    if (n >= maxTrees) break;
+    if (r.w < 9) continue;
+    const pts = r.pts;
+    for (let i = 1; i < pts.length && n < maxTrees; i++) {
+      const ax = pts[i - 1][0], az = pts[i - 1][1];
+      const bx = pts[i][0], bz = pts[i][1];
+      const segLen = Math.hypot(bx - ax, bz - az);
+      if (segLen < 30) continue;
+      const dx = (bx - ax) / segLen, dz = (bz - az) / segLen;
+      const rx = -dz, rz = dx;
+      const steps = Math.floor(segLen / 34);
+      for (let s = 0; s < steps && n < maxTrees; s++) {
+        if (rnd() < 0.45) continue;
+        const t2 = (s + 0.5) / steps;
+        const side = rnd() < 0.5 ? 1 : -1;
+        const off = r.w / 2 + 3.6;
+        const px = ax + dx * segLen * t2 + rx * off * side;
+        const pz = az + dz * segLen * t2 + rz * off * side;
+        if (isWater2 && isWater2(px, pz)) continue;
+        m2.compose(new Li(px, 0, pz), q, one);
+        trunks.setMatrixAt(n, m2);
+        const sc2 = 0.8 + rnd() * 0.55;
+        m2.compose(new Li(px, 3.4 * sc2, pz), q, new Li(2.1 * sc2, 1.8 * sc2, 2.1 * sc2));
+        canopies.setMatrixAt(n, m2);
+        col.setHex(4151858).multiplyScalar(0.75 + rnd() * 0.5);
+        canopies.setColorAt(n, col);
+        n++;
+      }
+    }
+  }
+  trunks.count = n;
+  canopies.count = n;
+  trunks.instanceMatrix.needsUpdate = true;
+  canopies.instanceMatrix.needsUpdate = true;
+  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+  scene2.add(trunks, canopies);
+  return { trunks, canopies, count: n };
+}
 
 // dist/src/cairo-data.js
 var ROADS = [
@@ -12738,6 +12863,8 @@ var buildingMesh = null;
   buildingMesh = inst;
 }
 var cityDetail = addBuildingDetails({ scene, buildingMesh, shadow: Q2.shadow > 0, density: Q2.detail });
+var streetLevel = addStreetLevel({ scene, buildingMesh, shadow: Q2.shadow > 0, density: Q2.detail });
+var streetTrees = Q2.lamps ? addTrees({ scene, roads: mainRoads, isWater, shadow: Q2.shadow > 0, maxTrees: 900 }) : null;
 var lampGlow = { points: null, mat: null };
 if (Q2.lamps) {
   const poleGeo = new vu(0.16, 0.22, 9, 5);
@@ -13136,7 +13263,11 @@ for (const sx of [-1, 1]) {
 }
 part(new Gs(0.44, 0.12, 0.03), chromeMat, 0, 0.5, 2.14);
 part(roundedBox(1.84, 0.26, 0.26, 0.08, 3), trimMat, 0, 0.44, -2.06);
+part(roundedBox(1.3, 0.16, 0.1, 0.04, 2), trimMat, 0, 0.3, -2.1);
+part(new Gs(0.1, 0.09, 0.12), chromeMat, -0.52, 0.3, -2.14);
+part(new Gs(0.1, 0.09, 0.12), chromeMat, 0.52, 0.3, -2.14);
 part(roundedBox(1.44, 0.13, 0.08, 0.03, 3), tailMat, 0, 0.8, -2.1);
+part(new Gs(0.34, 0.12, 0.02), trimMat, 0, 0.8, -2.13);
 part(roundedBox(0.3, 0.12, 0.06, 0.03, 2), tailMat, -0.72, 0.62, -2.1);
 part(roundedBox(0.3, 0.12, 0.06, 0.03, 2), tailMat, 0.72, 0.62, -2.1);
 part(new Gs(0.44, 0.12, 0.03), chromeMat, 0, 0.52, -2.14);
@@ -13620,6 +13751,7 @@ function updateDayNight(dt2) {
   }
   if (headCone) headCone.setNight(clamp(duskGlow * 1, 0, 1));
   if (lampGlow.heads) lampGlow.heads.emissiveIntensity = duskGlow * 3.2;
+  if (streetLevel) streetLevel.bandMat.emissiveIntensity = duskGlow * 1.5;
   if (pipeline) pipeline.setBloomStrength(0.16 + duskGlow * 0.3);
   if (wetCtl) wetCtl.setWet(Q2.wet * (0.8 + nightF * 0.3));
 }

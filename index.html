@@ -11748,7 +11748,7 @@ function addStreetLevel({ scene: scene2, buildingMesh: buildingMesh2, shadow = t
   const quat = new Ii();
   const scale = new Li();
   const bandGeo = new Gs(1, 1, 1);
-  const bandMat = new vd({ color: 1778218, roughness: 0.28, metalness: 0.45, emissive: 16764826, emissiveIntensity: 0 });
+  const bandMat = new vd({ color: 1119772, roughness: 0.24, metalness: 0.5, emissive: 16751957, emissiveIntensity: 0 });
   const bands = new Qc(bandGeo, bandMat, count);
   bands.castShadow = shadow;
   const awnMat = new vd({ color: 9059124, roughness: 0.85, metalness: 0.05 });
@@ -13751,7 +13751,7 @@ function updateDayNight(dt2) {
   }
   if (headCone) headCone.setNight(clamp(duskGlow * 1, 0, 1));
   if (lampGlow.heads) lampGlow.heads.emissiveIntensity = duskGlow * 3.2;
-  if (streetLevel) streetLevel.bandMat.emissiveIntensity = duskGlow * 1.5;
+  if (streetLevel) streetLevel.bandMat.emissiveIntensity = duskGlow * 0.45;
   if (pipeline) pipeline.setBloomStrength(0.16 + duskGlow * 0.3);
   if (wetCtl) wetCtl.setWet(Q2.wet * (0.8 + nightF * 0.3));
 }

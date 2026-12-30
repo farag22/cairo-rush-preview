@@ -17,6 +17,16 @@
   #pad button.on{background:rgba(90,200,255,.35)}
   #fps{position:fixed;top:10px;left:12px;color:#9fd;font:12px monospace;opacity:.7}
   #loading{position:fixed;top:10px;right:12px;color:#ffd;font:13px system-ui}
+  #start{position:fixed;inset:0;background:linear-gradient(160deg,#0b1220f2,#111a2bee);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:22px;color:#eaf2ff;z-index:20;overflow:auto}
+  #start h1{margin:0;font-size:26px;letter-spacing:1px}
+  #start h1 small{display:block;font-size:12px;opacity:.65;letter-spacing:0;margin-top:4px}
+  .grp{width:100%;max-width:420px}
+  .grp>span{display:block;font-size:13px;opacity:.75;margin-bottom:8px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{flex:1 1 30%;min-width:92px;padding:10px 8px;border-radius:12px;border:1px solid rgba(120,200,255,.28);background:rgba(12,20,32,.75);color:#dbe9ff;font:14px system-ui;cursor:pointer}
+  .chip.sel{border-color:#5ac8ff;background:rgba(90,200,255,.28);color:#fff;box-shadow:0 0 0 1px #5ac8ff inset}
+  #go{width:100%;max-width:420px;padding:15px;border-radius:14px;border:0;background:linear-gradient(90deg,#2f8fd6,#4fc3f7);color:#04121f;font:700 17px system-ui;cursor:pointer}
+  #go:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -25,6 +35,32 @@
 <div id="loading">…</div>
 <div id="hud">
   <div id="speed"><span id="speedVal">0</span> <small>كم/س</small></div>
+</div>
+<div id="start">
+  <h1>كايرو رَش<small>اختر عربيتك ومسارك</small></h1>
+  <div class="grp"><span>العربية</span>
+    <div class="chips" id="carChips">
+      <button class="chip sel" data-v="0">أحمر رياضي</button>
+      <button class="chip" data-v="1">أزرق</button>
+      <button class="chip" data-v="2">أسود</button>
+      <button class="chip" data-v="3">أبيض</button>
+    </div>
+  </div>
+  <div class="grp"><span>المسار</span>
+    <div class="chips" id="routeChips">
+      <button class="chip sel" data-v="0">وسط البلد</button>
+      <button class="chip" data-v="1">كورنيش النيل</button>
+      <button class="chip" data-v="2">الطريق الصحراوي</button>
+    </div>
+  </div>
+  <div class="grp"><span>المنطقة / الوقت</span>
+    <div class="chips" id="zoneChips">
+      <button class="chip sel" data-v="0">نهار</button>
+      <button class="chip" data-v="1">غروب</button>
+      <button class="chip" data-v="2">ليل</button>
+    </div>
+  </div>
+  <button id="go">يلا ننطلق</button>
 </div>
 <div id="padwrap">
   <div id="pad">

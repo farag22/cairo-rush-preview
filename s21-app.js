@@ -3961,7 +3961,7 @@ var zzStreetSigns=(function(){
  let poleM=new Ze({color:3618615,roughness:.6,metalness:.5});
  let poles=new UA(poleG,poleM,80),pi=0;
  let plates=names.map(function(n){return {mesh:new UA(plateG,new Ze({map:Rm(n,"#0b5c3a","#f4f7f2"),roughness:.55,metalness:.05,side:Ui}),24),i:0};});
- for(let k=0;k<jn.length;k++){
+ for(let k=0;k<0;k++){
    let j=jn[k];
    for(let e=0;e<2;e++){
      let x=e?j.x:j.x+(j.r+2.3), z=e?j.z+(j.r+2.3):j.z;

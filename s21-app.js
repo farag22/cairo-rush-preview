@@ -4197,7 +4197,6 @@ window.__game={people:zzPeopleN,signals:zzSignalN,parked:zzParkedN,state:re,scen
   tries++;
   var c=window.__car,ib=window.__inBld,rd=window.__roads;
   if(!c||!ib||!rd||!rd.length){ if(tries<80)setTimeout(fix,250); return; }
-  if(!ib(c.pos.x,c.pos.y))return;
   var best=null;
   for(var i=0;i<rd.length;i++){var r=rd[i];for(var k=0;k<r.pts.length;k++){var p=r.pts[k];if(ib(p.x,p.z))continue;var d=Math.hypot(p.x-c.pos.x,p.z-c.pos.y);if(!best||d<best.d)best={d:d,x:p.x,z:p.z};}}
   if(best){c.pos.x=best.x;c.pos.y=best.z;c.speed=0;window.__spawnFixed={x:best.x,z:best.z,d:Math.round(best.d)};}

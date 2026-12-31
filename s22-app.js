@@ -658,7 +658,7 @@ const carBody = bodyGroup;
 
 const car = {
   pos: new THREE.Vector3(0, 0, 0),
-  heading: 0, speed: 0, steer: 0,
+  heading: 0, speed: 0, steer: 0, brakeHold: 0,
 };
 
 // spawn on the right-hand lane of the nearest street, facing +Z
@@ -741,10 +741,18 @@ function updateCar(dt) {
   const steerTarget = (right ? 1 : 0) - (left ? 1 : 0);
   car.steer += (steerTarget * 1 - car.steer) * Math.min(1, dt * 9);
 
-  if (gas) car.speed += ACCEL * dt;
-  else if (brake) car.speed -= BRAKE * dt;
-  else car.speed -= DRAG * dt * 3;
-  car.speed = Math.max(-8, Math.min(MAX_SPEED, car.speed));
+  if (gas) { car.speed += ACCEL * dt; car.brakeHold = 0; }
+  else if (brake) {
+    car.brakeHold = (car.brakeHold || 0) + dt;
+    if (car.speed > 0.2) car.speed = Math.max(0, car.speed - BRAKE * dt);
+    else if (car.brakeHold > 0.6) car.speed -= ACCEL * 0.5 * dt;   // hold the brake to back up
+  } else {
+    car.brakeHold = 0;
+    // rolling resistance only ever pulls the car towards a stop
+    if (Math.abs(car.speed) > 0.06) car.speed -= Math.sign(car.speed) * Math.min(Math.abs(car.speed), DRAG * 3 * dt);
+    else car.speed = 0;
+  }
+  car.speed = Math.max(-6, Math.min(MAX_SPEED, car.speed));
 
   const turnRate = 1.9 * Math.min(1, Math.abs(car.speed) / 12) * Math.sign(car.speed || 1);
   car.heading -= car.steer * turnRate * dt;

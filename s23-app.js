@@ -1506,7 +1506,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, halos, heads };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, halos, heads };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

@@ -662,19 +662,19 @@ const BODY_SECTIONS = [
   { z:  2.15, w: 0.72, y0: 0.44, y1: 0.78, taper: 0.26 },
 ];
 const CABIN_SECTIONS = [
-  { z: -1.55, w: 0.64, y0: 0.99, y1: 1.05, taper: 0.06, n: 2.6 },
-  { z: -1.22, w: 0.74, y0: 0.99, y1: 1.22, taper: 0.05, n: 2.6 },
-  { z: -0.80, w: 0.78, y0: 0.99, y1: 1.41, taper: 0.05, n: 2.6 },
-  { z: -0.10, w: 0.79, y0: 0.99, y1: 1.47, taper: 0.05, n: 2.6 },
-  { z:  0.50, w: 0.77, y0: 0.99, y1: 1.40, taper: 0.05, n: 2.6 },
-  { z:  0.98, w: 0.68, y0: 0.99, y1: 1.06, taper: 0.06, n: 2.6 },
+  { z: -1.48, w: 0.60, y0: 1.00, y1: 1.10, taper: 0.06, n: 2.6 },
+  { z: -1.26, w: 0.72, y0: 1.00, y1: 1.30, taper: 0.05, n: 2.6 },
+  { z: -0.95, w: 0.775, y0: 1.00, y1: 1.45, taper: 0.04, n: 2.6 },
+  { z: -0.10, w: 0.79, y0: 1.00, y1: 1.50, taper: 0.04, n: 2.6 },
+  { z:  0.48, w: 0.775, y0: 1.00, y1: 1.46, taper: 0.04, n: 2.6 },
+  { z:  0.86, w: 0.70, y0: 1.00, y1: 1.26, taper: 0.05, n: 2.6 },
+  { z:  1.00, w: 0.62, y0: 1.00, y1: 1.06, taper: 0.06, n: 2.6 },
 ];
 const ROOF_SECTIONS = [
-  { z: -1.28, w: 0.67, y0: 1.10, y1: 1.20, taper: 0.04, n: 3.0 },
-  { z: -1.02, w: 0.74, y0: 1.22, y1: 1.44, taper: 0.04, n: 3.0 },
-  { z: -0.10, w: 0.795, y0: 1.31, y1: 1.485, taper: 0.04, n: 3.0 },
-  { z:  0.52, w: 0.775, y0: 1.24, y1: 1.42, taper: 0.04, n: 3.0 },
-  { z:  0.92, w: 0.70, y0: 1.02, y1: 1.10, taper: 0.05, n: 3.0 },
+  { z: -1.24, w: 0.68, y0: 1.16, y1: 1.30, taper: 0.03, n: 3.2 },
+  { z: -0.95, w: 0.775, y0: 1.34, y1: 1.47, taper: 0.03, n: 3.2 },
+  { z: -0.10, w: 0.79, y0: 1.38, y1: 1.52, taper: 0.03, n: 3.2 },
+  { z:  0.40, w: 0.755, y0: 1.34, y1: 1.47, taper: 0.03, n: 3.2 },
 ];
 
 function bodyAt(z) {
@@ -699,36 +699,43 @@ bodyGroup.add(cabin);
 const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
+for (const sx of [-1, 1]) {
+  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.06), paintMat);
+  bPillar.position.set(sx * 0.783, 1.18, -0.12);
+  bPillar.rotation.x = -0.10;
+  bodyGroup.add(bPillar);
+}
 
 // bumpers, grille, lamps, mirrors, handles
 const noseW = bodyAt(2.02).w * 2;
-const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.94, 0.20, 0.10), trimMat);
-frontBumper.position.set(0, 0.40, 2.03);
-const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.86, 0.20, 0.10), trimMat);
-rearBumper.position.set(0, 0.40, -2.03);
-bodyGroup.add(frontBumper, rearBumper);
+const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.92, 0.15, 0.06), paintMat);
+frontBumper.position.set(0, 0.46, 2.145);
+const frontLip = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.80, 0.07, 0.05), trimMat);
+frontLip.position.set(0, 0.375, 2.135);
+const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.80, 0.15, 0.06), paintMat);
+rearBumper.position.set(0, 0.46, -2.145);
+const rearLip = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.60, 0.07, 0.05), trimMat);
+rearLip.position.set(0, 0.375, -2.135);
+bodyGroup.add(frontBumper, frontLip, rearBumper, rearLip);
 
-const grille = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.62, 0.15, 0.04), trimMat);
-grille.position.set(0, 0.63, 2.08);
+const grille = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.52, 0.11, 0.03), trimMat);
+grille.position.set(0, 0.585, 2.155);
 bodyGroup.add(grille);
 for (let i = 0; i < 3; i++) {
-  const slat = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.58, 0.014, 0.02), chromeMat);
-  slat.position.set(0, 0.585 + i * 0.045, 2.095);
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.48, 0.012, 0.02), chromeMat);
+  slat.position.set(0, 0.555 + i * 0.033, 2.168);
   bodyGroup.add(slat);
 }
-const intake = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.66, 0.10, 0.04), trimMat);
-intake.position.set(0, 0.33, 2.05);
-bodyGroup.add(intake);
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.20, 0.07), trimMat);
-  hlHousing.position.set(sx * 0.44, 0.70, 1.99);
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.04), chromeMat);
-  bezel.position.set(sx * 0.44, 0.70, 2.025);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, 0.03), lampMatF);
-  lens.position.set(sx * 0.44, 0.70, 2.045);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.17, 0.06), trimMat);
+  hlHousing.position.set(sx * 0.33, 0.665, 2.145);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.03), chromeMat);
+  bezel.position.set(sx * 0.33, 0.665, 2.163);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.095, 0.02), lampMatF);
+  lens.position.set(sx * 0.33, 0.665, 2.176);
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
-  tl.position.set(sx * 0.52, 0.78, -2.02);
+  tl.position.set(sx * 0.42, 0.62, -2.15);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
   handle.position.set(sx * 0.905, 0.84, -0.05);
   const handle2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -757,18 +764,22 @@ function rimTexture() {
   g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#2b2f33'; g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.22, 20);
-const rimGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.225, 16);
-const faceGeo = new THREE.CircleGeometry(0.215, 18);
+const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20);
+const rimGeo = new THREE.CylinderGeometry(0.225, 0.225, 0.24, 18);
+const faceGeo = new THREE.CircleGeometry(0.225, 18);
 const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.35, metalness: 0.75 });
 for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
   w.rotation.z = Math.PI / 2; w.position.set(wx, 0.345, wz); w.castShadow = true;
   const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.z = Math.PI / 2;
   const face = new THREE.Mesh(faceGeo, faceMat);
-  face.position.x = (wx > 0 ? 1 : -1) * 0.113;
+  face.position.x = (wx > 0 ? 1 : -1) * 0.125;
   face.rotation.y = (wx > 0 ? 1 : -1) * Math.PI / 2;
   w.add(rim, face);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.395, 0.05, 6, 14, Math.PI), trimMat);
+  lip.position.set((wx > 0 ? 1 : -1) * 0.745, 0.345, wz);
+  lip.rotation.y = Math.PI / 2;
+  carRoot.add(lip);
   carRoot.add(w); wheels.push(w);
 }
 // soft contact shadow

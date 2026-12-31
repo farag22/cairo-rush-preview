@@ -373,10 +373,12 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY) {
   const fr = fronts[ui];
   if (fr.count < CAP) {
     const yaw = rotY;
-    const outX = Math.sin(yaw), outZ = Math.cos(yaw);
+    const outX = -Math.sin(yaw) * 0 + (e.axis === 'x' ? -e.sign : 0);
+    const outZ = (e.axis === 'z' ? -e.sign : 0);
     vP.set(cx + outX * (d / 2 + 0.02), groundY + lowerH / 2, cz + outZ * (d / 2 + 0.02));
     vS.set(w, lowerH, 1);
-    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), vS);
+    const faceYaw = Math.atan2(outX, outZ);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), faceYaw), vS);
     fr.setMatrixAt(fr.count++, m4);
   }
   // upper block
@@ -487,7 +489,7 @@ const car = {
 // spawn on the right-hand lane of the nearest street, facing +Z
 function placeCar() {
   const ix = 0, z0 = 0;
-  car.pos.set(ix * CFG.blockX + CFG.laneW * 1.0, 0, z0 + 6);
+  car.pos.set(ix * CFG.blockX - CFG.laneW * 1.0, 0, z0 + 6);
   car.heading = 0;            // +Z ; right-hand lane is +X side of the centre line
   car.speed = 0;
 }

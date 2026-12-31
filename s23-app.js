@@ -1181,7 +1181,7 @@ const MISSIONS = (() => {
   // ---- HUD ----
   const hud = document.getElementById('hud');
   const moneyEl = document.createElement('div');
-  moneyEl.style.cssText = 'margin-inline-start:10px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:8px 14px;font-variant-numeric:tabular-nums;color:#c9ffe4';
+  moneyEl.style.cssText = 'position:fixed;top:34px;left:12px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:6px 12px;font-variant-numeric:tabular-nums;color:#c9ffe4';
   moneyEl.innerHTML = '<span id="moneyVal" style="font-size:24px;font-weight:700">0</span> <small style="opacity:.75;font-size:12px">جنيه</small>';
   if (hud) hud.appendChild(moneyEl);
   const banner = document.createElement('div');
@@ -1189,8 +1189,13 @@ const MISSIONS = (() => {
   banner.innerHTML = '<div id="objective" style="background:rgba(8,12,20,.6);border:1px solid rgba(120,200,255,.22);border-radius:12px;padding:7px 14px"></div>';
   document.body.appendChild(banner);
   const objEl = document.getElementById('objective');
+  // shift goal + progress
+  const goalWrap = document.createElement('div');
+  goalWrap.style.cssText = 'position:fixed;top:104px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;color:#dbe9ff;font:600 12px system-ui';
+  goalWrap.innerHTML = '<div style="background:rgba(8,12,20,.55);border:1px solid rgba(120,200,255,.2);border-radius:10px;padding:5px 12px;min-width:190px;text-align:center"><div id="goalTxt"></div><div style="height:4px;border-radius:3px;background:rgba(255,255,255,.16);margin-top:5px;overflow:hidden"><div id="goalBar" style="height:100%;width:0%;background:linear-gradient(90deg,#35e0a0,#7ef0c0)"></div></div></div>';
+  document.body.appendChild(goalWrap);
 
-  const st = { state: 'pickup', money: 0, trips: 0, target: new THREE.Vector3(), fare: 0, dist: 0, cool: 0, toast: 0 };
+  const st = { state: 'pickup', money: 0, trips: 0, shift: 1, goal: 500, target: new THREE.Vector3(), fare: 0, dist: 0, cool: 0, toast: 0 };
   let lastTxt = '';
 
   function placeAhead(minD, maxD) {
@@ -1226,6 +1231,9 @@ const MISSIONS = (() => {
   function update(dt, t) {
     const mv = document.getElementById('moneyVal');
     if (mv) mv.textContent = String(st.money);
+    const gt = document.getElementById('goalTxt'), gb = document.getElementById('goalBar');
+    if (gt) gt.textContent = 'الوردية ' + st.shift + ' · ' + st.money + ' / ' + st.goal + ' جنيه';
+    if (gb) gb.style.width = Math.min(100, (st.money / st.goal) * 100).toFixed(1) + '%';
     if (st.state === 'done') return;
     if (!group.visible) newTarget('pickup');
     const dx = st.target.x - car.pos.x, dz = st.target.z - car.pos.z;
@@ -1247,6 +1255,10 @@ const MISSIONS = (() => {
         st.money += st.fare;
         const earned = st.fare;
         if (objEl) { objEl.textContent = '+' + earned + ' جنيه'; objEl.style.color = '#8effc4'; st.toast = 1.8; }
+        if (st.money >= st.goal) {
+          st.shift++; st.goal = Math.round(st.goal * 1.8);
+          if (objEl) { objEl.textContent = 'خلصت الوردية ' + (st.shift - 1) + ' 🎉'; objEl.style.color = '#ffe9a8'; st.toast = 3.0; }
+        }
         newTarget('pickup');
         return;
       }

@@ -644,17 +644,17 @@ function loftGeometry(sections, seg) {
 }
 
 const BODY_SECTIONS = [
-  { z: -2.15, w: 0.70, y0: 0.38, y1: 0.80, taper: 0.20 },
-  { z: -1.98, w: 0.85, y0: 0.34, y1: 0.88, taper: 0.17 },
-  { z: -1.66, w: 0.91, y0: 0.32, y1: 0.94, taper: 0.15 },
-  { z: -1.30, w: 0.94, y0: 0.32, y1: 0.99, taper: 0.14 },
-  { z: -0.60, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.14 },
-  { z:  0.20, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.14 },
-  { z:  0.95, w: 0.94, y0: 0.32, y1: 0.97, taper: 0.14 },
-  { z:  1.35, w: 0.93, y0: 0.32, y1: 0.92, taper: 0.14 },
-  { z:  1.72, w: 0.89, y0: 0.34, y1: 0.87, taper: 0.16 },
-  { z:  2.00, w: 0.81, y0: 0.36, y1: 0.81, taper: 0.18 },
-  { z:  2.15, w: 0.68, y0: 0.40, y1: 0.75, taper: 0.22 },
+  { z: -2.15, w: 0.70, y0: 0.38, y1: 0.80, taper: 0.26 },
+  { z: -1.98, w: 0.85, y0: 0.34, y1: 0.88, taper: 0.23 },
+  { z: -1.66, w: 0.91, y0: 0.32, y1: 0.94, taper: 0.21 },
+  { z: -1.30, w: 0.94, y0: 0.32, y1: 0.99, taper: 0.20 },
+  { z: -0.60, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
+  { z:  0.20, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
+  { z:  0.95, w: 0.94, y0: 0.32, y1: 0.97, taper: 0.20 },
+  { z:  1.35, w: 0.93, y0: 0.32, y1: 0.92, taper: 0.20 },
+  { z:  1.72, w: 0.89, y0: 0.34, y1: 0.87, taper: 0.22 },
+  { z:  2.00, w: 0.81, y0: 0.36, y1: 0.81, taper: 0.24 },
+  { z:  2.15, w: 0.68, y0: 0.40, y1: 0.75, taper: 0.28 },
 ];
 const CABIN_SECTIONS = [
   { z: -1.26, w: 0.66, y0: 1.00, y1: 1.03, taper: 0.06, n: 2.6 },
@@ -669,6 +669,17 @@ const ROOF_SECTIONS = [
   { z: -0.10, w: 0.76, y0: 1.30, y1: 1.385, taper: 0.03, n: 3.4 },
   { z:  0.52, w: 0.70, y0: 1.22, y1: 1.29, taper: 0.03, n: 3.4 },
 ];
+
+function bodyAt(z) {
+  const S = BODY_SECTIONS;
+  for (let i = 0; i < S.length - 1; i++) {
+    if (z >= S[i].z && z <= S[i + 1].z) {
+      const t = (z - S[i].z) / (S[i + 1].z - S[i].z);
+      return { w: S[i].w + (S[i + 1].w - S[i].w) * t, y1: S[i].y1 + (S[i + 1].y1 - S[i].y1) * t };
+    }
+  }
+  return { w: S[0].w, y1: S[0].y1 };
+}
 
 const body = new THREE.Mesh(loftGeometry(BODY_SECTIONS, 20), paintMat);
 body.castShadow = true; body.receiveShadow = true;
@@ -694,31 +705,32 @@ for (const sx of [-1, 1]) {
 }
 
 // bumpers, grille, lamps, mirrors, handles
-const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.26, 0.16), trimMat);
-frontBumper.position.set(0, 0.44, 2.14);
-const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.26, 0.16), trimMat);
-rearBumper.position.set(0, 0.44, -2.14);
+const noseW = bodyAt(2.02).w * 2;
+const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.94, 0.20, 0.10), trimMat);
+frontBumper.position.set(0, 0.40, 2.03);
+const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.86, 0.20, 0.10), trimMat);
+rearBumper.position.set(0, 0.40, -2.03);
 bodyGroup.add(frontBumper, rearBumper);
 
-const grille = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.20, 0.06), trimMat);
-grille.position.set(0, 0.66, 2.16);
+const grille = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.62, 0.15, 0.04), trimMat);
+grille.position.set(0, 0.63, 2.08);
 bodyGroup.add(grille);
-for (let i = 0; i < 4; i++) {
-  const slat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.018, 0.03), chromeMat);
-  slat.position.set(0, 0.585 + i * 0.05, 2.185);
+for (let i = 0; i < 3; i++) {
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.58, 0.014, 0.02), chromeMat);
+  slat.position.set(0, 0.585 + i * 0.045, 2.095);
   bodyGroup.add(slat);
 }
-const intake = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.14, 0.06), trimMat);
-intake.position.set(0, 0.40, 2.19);
+const intake = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.66, 0.10, 0.04), trimMat);
+intake.position.set(0, 0.33, 2.05);
 bodyGroup.add(intake);
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.17, 0.10), trimMat);
-  hlHousing.position.set(sx * 0.58, 0.76, 2.10);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, 0.05), lampMatF);
-  lens.position.set(sx * 0.58, 0.76, 2.15);
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.07), lampMatR);
-  tl.position.set(sx * 0.62, 0.80, -2.13);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.06), trimMat);
+  hlHousing.position.set(sx * 0.46, 0.74, 2.01);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, 0.03), lampMatF);
+  lens.position.set(sx * 0.46, 0.74, 2.035);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
+  tl.position.set(sx * 0.52, 0.78, -2.02);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
   handle.position.set(sx * 0.955, 0.86, -0.05);
   const handle2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -755,19 +767,6 @@ for (const [wx, wz] of [[-0.79, 1.36], [0.79, 1.36], [-0.79, -1.36], [0.79, -1.3
   const hub = new THREE.Mesh(hubGeo, chromeMat); hub.rotation.z = Math.PI / 2;
   w.add(rim, hub);
   carRoot.add(w); wheels.push(w);
-}
-// arch lips + dark liners so the wheels sit in a recess
-const archGeo = new THREE.TorusGeometry(0.42, 0.045, 6, 14, Math.PI);
-const linerGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.26, 12, 1, true, 0, Math.PI);
-const linerMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 1.0, side: THREE.DoubleSide });
-for (const [wx, wz] of [[-0.90, 1.36], [0.90, 1.36], [-0.90, -1.36], [0.90, -1.36]]) {
-  const lip = new THREE.Mesh(archGeo, paintMat);
-  lip.position.set(wx, 0.345, wz);
-  lip.rotation.set(0, Math.PI / 2, 0);
-  const liner = new THREE.Mesh(linerGeo, linerMat);
-  liner.position.set(wx * 0.93, 0.345, wz);
-  liner.rotation.set(0, Math.PI / 2, Math.PI);
-  bodyGroup.add(lip, liner);
 }
 // soft contact shadow
 const shadowTex = (() => {

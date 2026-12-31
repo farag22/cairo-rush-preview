@@ -375,16 +375,19 @@ const yAxis = new THREE.Vector3(0, 1, 0);
 function addAwning(cx, cz, w, d, rotY, outX, outZ, h) {
   const a = awnings[Math.floor(rnd() * awnings.length)];
   if (a.count >= 700) return;
-  const aw = w * 0.72, ad = 1.5;
-  vP.set(cx + outX * (d / 2 + ad / 2 - 0.35), CURB_H + 3.12, cz + outZ * (d / 2 + ad / 2 - 0.35));
-  vS.set(aw, 0.14, ad);
-  m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+  const aw = w * 0.72, ad = 1.45;
+  const qy = new THREE.Quaternion().setFromAxisAngle(yAxis, rotY);
+  const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22);
+  const qA = qy.clone().multiply(tilt);
+  vP.set(cx + outX * (d / 2 + ad / 2 - 0.30), CURB_H + 3.10, cz + outZ * (d / 2 + ad / 2 - 0.30));
+  vS.set(aw, 0.16, ad);
+  m4.compose(vP, qA, vS);
   a.setMatrixAt(a.count++, m4);
   // valance hanging from the awning lip
   if (a.count < 700) {
-    vP.set(cx + outX * (d / 2 + ad - 0.38), CURB_H + 2.86, cz + outZ * (d / 2 + ad - 0.38));
-    vS.set(aw, 0.42, 0.08);
-    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+    vP.set(cx + outX * (d / 2 + ad - 0.30), CURB_H + 2.66, cz + outZ * (d / 2 + ad - 0.30));
+    vS.set(aw, 0.40, 0.07);
+    m4.compose(vP, qy, vS);
     a.setMatrixAt(a.count++, m4);
   }
 }
@@ -461,7 +464,7 @@ const upper = facadeMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
 });
-const bandMat = worldMapped(new THREE.MeshStandardMaterial({ map: tex(bandTexture()), color: 0xb0a693, roughness: 0.95 }), 4.0, 3.4);
+const bandMat = worldMapped(new THREE.MeshStandardMaterial({ map: tex(bandTexture()), color: 0x9a9082, roughness: 0.95 }), 4.0, 3.4);
 const lower = shopMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bandMat, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;

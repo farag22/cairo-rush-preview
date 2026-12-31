@@ -1595,7 +1595,7 @@ const MISSIONS = (() => {
     group.position.set(t.x, 0, t.z);
     group.visible = true;
     const col = state === 'pickup' ? GREEN : AMBER;
-    ringMat.color.setHex(col); beamMat.color.setHex(col); arrow.material.color.setHex(col);
+    ringMat.color.setHex(col); beamMat.color.setHex(col);
     st.state = state;
   }
 
@@ -1616,7 +1616,6 @@ const MISSIONS = (() => {
     const dx = st.target.x - car.pos.x, dz = st.target.z - car.pos.z;
     st.dist = Math.hypot(dx, dz);
     group.rotation.y += dt * 0.6;
-    arrow.position.y = 4.2 + Math.sin(t * 2.2) * 0.35;
     const pulse = 1 + Math.sin(t * 3.1) * 0.06;
     ring.scale.set(pulse, pulse, pulse);
     const na = document.getElementById('navArrow');

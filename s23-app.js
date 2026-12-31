@@ -697,10 +697,10 @@ bodyGroup.add(body);
 const GLASS_REAR = [
   { z: -1.45, w: 0.57, y0: 1.00, y1: 1.10, taper: 0.05, n: 4.0 },
   { z: -1.20, w: 0.665, y0: 1.00, y1: 1.30, taper: 0.04, n: 4.0 },
-  { z: -0.90, w: 0.705, y0: 1.00, y1: 1.415, taper: 0.03, n: 4.0 },
+  { z: -0.98, w: 0.706, y0: 1.00, y1: 1.4165, taper: 0.03, n: 4.0 },
 ];
 const GLASS_SIDE = [
-  { z: -0.86, w: 0.706, y0: 1.00, y1: 1.4125, taper: 0.03, n: 4.0 },
+  { z: -0.82, w: 0.707, y0: 1.00, y1: 1.4118, taper: 0.03, n: 4.0 },
   { z: -0.10, w: 0.72,  y0: 1.00, y1: 1.445, taper: 0.03, n: 4.0 },
   { z:  0.41, w: 0.701, y0: 1.00, y1: 1.4137, taper: 0.03, n: 4.0 },
 ];
@@ -714,29 +714,33 @@ for (const GS of [GLASS_REAR, GLASS_SIDE, GLASS_FRONT]) {
   pane.castShadow = true;
   bodyGroup.add(pane);
 }
-// painted frames in the two seams
-const FRAME_C = [
-  { z: -0.92, w: 0.711, y0: 1.00, y1: 1.419, taper: 0.03, n: 4.0 },
-  { z: -0.84, w: 0.712, y0: 1.00, y1: 1.416, taper: 0.03, n: 4.0 },
+// real body-colour C pillar between the side and rear openings
+const C_PILLAR = [
+  { z: -0.98, w: 0.716, y0: 1.00, y1: 1.418, taper: 0.03, n: 4.0 },
+  { z: -0.90, w: 0.718, y0: 1.00, y1: 1.417, taper: 0.03, n: 4.0 },
+  { z: -0.82, w: 0.716, y0: 1.00, y1: 1.412, taper: 0.03, n: 4.0 },
 ];
-const FRAME_A = [
-  { z: 0.43, w: 0.706, y0: 1.00, y1: 1.406, taper: 0.03, n: 4.0 },
-  { z: 0.47, w: 0.704, y0: 1.00, y1: 1.400, taper: 0.03, n: 4.0 },
+const cPillar = new THREE.Mesh(loftGeometry(C_PILLAR, 10), paintMat);
+cPillar.castShadow = true;
+bodyGroup.add(cPillar);
+// thin dark trim around the outer edges of the two openings
+const TRIM_A = [
+  { z: 0.41, w: 0.703, y0: 1.00, y1: 1.4145, taper: 0.03, n: 4.0 },
+  { z: 0.42, w: 0.702, y0: 1.00, y1: 1.4138, taper: 0.03, n: 4.0 },
 ];
-for (const FS of [FRAME_C, FRAME_A]) {
-  const fr = new THREE.Mesh(loftGeometry(FS, 10), paintMat);
-  fr.castShadow = true;
-  bodyGroup.add(fr);
+const TRIM_R = [
+  { z: -1.46, w: 0.573, y0: 1.00, y1: 1.102, taper: 0.05, n: 4.0 },
+  { z: -1.45, w: 0.572, y0: 1.00, y1: 1.101, taper: 0.05, n: 4.0 },
+];
+for (const TS of [TRIM_A, TRIM_R]) {
+  const tr = new THREE.Mesh(loftGeometry(TS, 8), trimMat);
+  bodyGroup.add(tr);
 }
 
 const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
-  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.435, 0.052), paintMat);
-  bPillar.position.set(sx * 0.353, 1.212, -0.18);
-  bPillar.castShadow = true;
-  bodyGroup.add(bPillar);
   const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.52, 0.05), paintMat);
   aPillar.position.set(sx * 0.336, 1.205, 0.475);
   aPillar.rotation.x = -0.55;

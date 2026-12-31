@@ -450,7 +450,7 @@ const awnings = awningCols.map((c) => {
   m.castShadow = true; m.receiveShadow = true; m.count = 0; world.add(m); return m;
 });
 const tankMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.55, metalness: 0.35 });
-const tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.85, 1.7, 10), tankMat, 900);
+const tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.05, 1.05, 2.2, 10), tankMat, 1200);
 tanks.castShadow = false; tanks.count = 0; world.add(tanks);
 const bulkMat = new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.95 });
 const bulkheads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bulkMat, 900);
@@ -484,11 +484,12 @@ function addRoofClutter(cx, cz, w, d, rotY, h) {
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
     parapets.setMatrixAt(parapets.count++, m4);
   }
-  if (tanks.count < 900 && rnd() < 0.85) {
-    const ox = (rnd() - 0.5) * (w * 0.4), oz = (rnd() - 0.5) * (d * 0.4);
+  const ntank = rnd() < 0.7 ? 1 + ((rnd() * 3) | 0) : 0;   // one to three tanks, Cairo style
+  for (let k = 0; k < ntank && tanks.count < 1200; k++) {
+    const ox = (rnd() - 0.5) * (w * 0.55), oz = (rnd() - 0.5) * (d * 0.55);
     const rx = ox * Math.cos(rotY) + oz * Math.sin(rotY);
     const rz = -ox * Math.sin(rotY) + oz * Math.cos(rotY);
-    vP.set(cx + rx, top + 0.85, cz + rz); vS.set(1, 1, 1);
+    vP.set(cx + rx, top + 1.1, cz + rz); vS.set(1, 1, 1);
     m4.compose(vP, q0, vS);
     tanks.setMatrixAt(tanks.count++, m4);
   }
@@ -675,6 +676,8 @@ const fronts = shopMats.map((m) => {
 const ROOFCAP = CAP * 4;
 const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), roofMat, ROOFCAP);
 roofs.castShadow = true; roofs.count = 0; world.add(roofs);
+roofs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ROOFCAP * 3).fill(1), 3);
+const ROOF_COLS = [0x8a8377, 0x9c9488, 0x746c60, 0xa79e8f, 0x8b7a66, 0x6b675e, 0x99856d];
 
 // ---------- facade detail: balconies, window shades, AC units, roof dishes
 const cTmp = new THREE.Color();
@@ -704,10 +707,10 @@ const shades = mkDetail(detailGeo.shade, 1400);
 const acUnits = mkDetail(detailGeo.ac, 1600);
 const dishes = mkDetail(detailGeo.dish, 500);
 const parapets = mkDetail(partsGeo([
-  [0, 0.28, 0.5, 1.0, 0.56, 0.10],
-  [0, 0.28, -0.5, 1.0, 0.56, 0.10],
-  [0.5, 0.28, 0, 0.10, 0.56, 1.0],
-  [-0.5, 0.28, 0, 0.10, 0.56, 1.0],
+  [0, 0.45, 0.5, 1.0, 0.90, 0.12],
+  [0, 0.45, -0.5, 1.0, 0.90, 0.12],
+  [0.5, 0.45, 0, 0.12, 0.90, 1.0],
+  [-0.5, 0.45, 0, 0.12, 0.90, 1.0],
 ]), 400);
 const roofAC = mkDetail(detailGeo.ac, 900);
 const dryLines = mkDetail(partsGeo([[0, 0, 0, 5.2, 0.035, 0.035]]), 500);
@@ -802,6 +805,7 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   if (roofs.count < ROOFCAP) {
     vP.set(cx, groundY + h + 0.12, cz); vS.set(w + 0.5, 0.24, d + 0.5);
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
+    roofs.setColorAt(roofs.count, cTmp.setHex(ROOF_COLS[(rnd() * ROOF_COLS.length) | 0]));
     roofs.setMatrixAt(roofs.count++, m4);
   }
   addContactShadow(cx, cz, w + 2.6, d + 2.6, rotY);

@@ -47,15 +47,23 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const SKY_TOP = new THREE.Color(0x2a5f9e);
 const SKY_BOT = new THREE.Color(0xe8b98a);
-scene.background = SKY_BOT.clone().lerp(SKY_TOP, 0.55);
-scene.fog = new THREE.Fog(scene.background.clone(), CFG.fogNear, CFG.fogFar);
+scene.fog = new THREE.Fog(0xcbb7a4, CFG.fogNear, CFG.fogFar);
+const skyGeo = new THREE.SphereGeometry(800, 24, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x3f7fbf) }, bot: { value: new THREE.Color(0xf0cfa8) } },
+  vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying float h; void main(){ float t = clamp(h*1.15+0.12, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(t,0.75)), 1.0); }',
+});
+const sky = new THREE.Mesh(skyGeo, skyMat);
+scene.add(sky);
 
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 900);
 
 // ---------- lights: late afternoon, warm sun, cool sky fill
-const hemi = new THREE.HemisphereLight(0xbcd6ff, 0x6b5a44, 0.85);
+const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x8a7355, 1.15);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffd9a8, 2.1);
+const sun = new THREE.DirectionalLight(0xffe0b8, 2.6);
 sun.position.set(-90, 120, 60);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -97,7 +105,7 @@ function noiseFill(g, w, h, base, amp, alpha) {
 }
 function asphaltTexture() {
   const [c, g] = cnv(256, 256);
-  g.fillStyle = '#3b3b39'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#63625e'; g.fillRect(0, 0, 256, 256);
   noiseFill(g, 256, 256, 0, 46, 1);
   for (let i = 0; i < 10; i++) {
     const x = Math.random() * 256, y = Math.random() * 256, r = 10 + Math.random() * 34;
@@ -220,7 +228,7 @@ const world = new THREE.Group();
 scene.add(world);
 
 const groundMat = new THREE.MeshStandardMaterial({
-  map: texAsphalt, color: 0x9a9a96, roughness: 0.95, metalness: 0.0,
+  map: texAsphalt, color: 0xffffff, roughness: 0.95, metalness: 0.0,
 });
 texAsphalt.repeat.set(CFG.radius / 4, CFG.radius / 4);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(CFG.radius * 2.6, CFG.radius * 2.6), groundMat);
@@ -310,7 +318,7 @@ function marks(arr, color) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
   g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
   world.add(mesh);
@@ -335,9 +343,15 @@ const upper = facadeMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
 });
+const bandMat = new THREE.MeshStandardMaterial({ color: 0x9a9082, roughness: 0.95 });
 const lower = shopMats.map((m) => {
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bandMat, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
+});
+const frontGeo = new THREE.PlaneGeometry(1, 1);
+const fronts = shopMats.map((m) => {
+  const im = new THREE.InstancedMesh(frontGeo, m, CAP);
+  im.receiveShadow = true; im.count = 0; world.add(im); return im;
 });
 const ROOFCAP = CAP * 4;
 const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), roofMat, ROOFCAP);
@@ -355,6 +369,16 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY) {
   vP.set(cx, groundY + lowerH / 2, cz); vS.set(w, lowerH, d);
   m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
   l.setMatrixAt(l.count++, m4);
+  // shopfront plane on the street-facing side (correct text orientation)
+  const fr = fronts[ui];
+  if (fr.count < CAP) {
+    const yaw = rotY;
+    const outX = Math.sin(yaw), outZ = Math.cos(yaw);
+    vP.set(cx + outX * (d / 2 + 0.02), groundY + lowerH / 2, cz + outZ * (d / 2 + 0.02));
+    vS.set(w, lowerH, 1);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), vS);
+    fr.setMatrixAt(fr.count++, m4);
+  }
   // upper block
   const upH = h - lowerH;
   vP.set(cx, groundY + lowerH + upH / 2, cz); vS.set(w, upH, d);
@@ -404,6 +428,7 @@ for (const b of blockList) {
 }
 for (const im of upper) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
 for (const im of lower) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
+for (const im of fronts) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
 roofs.count = roofs.count; roofs.instanceMatrix.needsUpdate = true;
 
 // ---------- street lamps ---------------------------------------------------
@@ -561,7 +586,7 @@ function updateCar(dt) {
   for (const w of wheels) w.rotation.x += spin;
 
   // camera chase
-  const camDist = 7.2, camH = 3.05;
+  const camDist = 8.6, camH = 3.35;
   const cx = car.pos.x - fx * camDist, cz = car.pos.z - fz * camDist;
   camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 6));
   camera.lookAt(car.pos.x + fx * 6, 1.25, car.pos.z + fz * 6);

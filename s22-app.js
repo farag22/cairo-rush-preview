@@ -139,10 +139,7 @@ function pavementTexture() {
 
 // upper facade: plaster + window grid (world-mapped, 3.2 m floor pitch)
 const FACADE_COLS = ['#cdbfa6', '#b9ac93', '#d8cbb2', '#a89b86', '#c6b49b', '#b0a48f'];
-function facadeTexture(wall) {
-  const [c, g] = cnv(512, 512);
-  g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
-  noiseFill(g, 512, 512, 0, 18, 1);
+function paintWindows(g) {
   // one floor per texture tile: 2 windows side by side, 3.2 m pitch
   const cols = 2, rows = 1;
   for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
@@ -163,6 +160,12 @@ function facadeTexture(wall) {
     }
     g.fillStyle = 'rgba(52,44,36,0.12)'; g.fillRect(x - 10, y + h + 6, w + 20, 10);     // dirt under sill
   }
+}
+function facadeTexture(wall) {
+  const [c, g] = cnv(512, 512);
+  g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
+  noiseFill(g, 512, 512, 0, 18, 1);
+  paintWindows(g);
   return c;
 }
 
@@ -216,7 +219,14 @@ function worldMapped(mat, tileX, tileY) {
          vec3 wn = normalize(mat3(modelMatrix) * normal);
        #endif
        float ux = abs(wn.x) > abs(wn.z) ? wp.z : wp.x;
-       vMapUv = vec2(ux / ${tileX.toFixed(2)}, wp.y / ${tileY.toFixed(2)});`
+       vec2 wuv = vec2(ux / ${tileX.toFixed(2)}, wp.y / ${tileY.toFixed(2)});
+       vMapUv = wuv;
+       #ifdef USE_NORMALMAP
+         vNormalMapUv = wuv;
+       #endif
+       #ifdef USE_ROUGHNESSMAP
+         vRoughnessMapUv = wuv;
+       #endif`
     );
   };
   mat.customProgramCacheKey = () => `wm${tileX}_${tileY}`;
@@ -627,7 +637,79 @@ if (startEl) {
   if (go) go.addEventListener('click', () => { startEl.style.display = 'none'; });
 }
 
+
+// ---------- PBR asset upgrade (Poly Haven CC0) ----------------------------
+const PH = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/';
+const loader = new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
+function loadTex(url, srgb) {
+  return new Promise((res) => {
+    loader.load(url, (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      res(t);
+    }, undefined, () => res(null));
+  });
+}
+function loadImg(url) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+}
+
+async function upgradeAssets() {
+  // road: asphalt colour + normal + roughness
+  const [aD, aN, aR] = await Promise.all([
+    loadTex(PH + 'asphalt_02/asphalt_02_diff_1k.jpg', true),
+    loadTex(PH + 'asphalt_02/asphalt_02_nor_gl_1k.jpg', false),
+    loadTex(PH + 'asphalt_02/asphalt_02_rough_1k.jpg', false),
+  ]);
+  if (aD) {
+    aD.repeat.set(CFG.radius * 2.6 / 7, CFG.radius * 2.6 / 7);
+    groundMat.map = aD;
+    groundMat.color.setHex(0xffffff);
+    groundMat.roughness = 0.92;
+    if (aN) { aN.repeat.copy(aD.repeat); groundMat.normalMap = aN; groundMat.normalScale.set(0.55, 0.55); }
+    if (aR) { aR.repeat.copy(aD.repeat); groundMat.roughnessMap = aR; }
+    groundMat.needsUpdate = true;
+  }
+
+  // walls: photo base + painted windows
+  const walls = await Promise.all([
+    loadImg(PH + 'factory_brick/factory_brick_diff_1k.jpg'),
+    loadImg(PH + 'concrete_wall_008/concrete_wall_008_diff_1k.jpg'),
+    loadImg(PH + 'damaged_plaster/damaged_plaster_diff_1k.jpg'),
+  ]);
+  const baseCols = ['#cdbfa6', '#b9ac93', '#d8cbb2', '#a89b86', '#c6b49b', '#b0a48f'];
+  for (let i = 0; i < facadeMats.length; i++) {
+    const img = walls[i % walls.length];
+    if (!img) continue;
+    const [c, g] = cnv(512, 512);
+    g.drawImage(img, 0, 0, 512, 512);
+    g.globalAlpha = 0.35; g.fillStyle = baseCols[i]; g.fillRect(0, 0, 512, 512); g.globalAlpha = 1;
+    paintWindows(g);
+    const t = tex(c);
+    facadeMats[i].map = t;
+    facadeMats[i].needsUpdate = true;
+  }
+
+  // environment map for metal / glass
+  try {
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = env.texture;
+    scene.environmentIntensity = 0.35;
+  } catch (e) { /* optional */ }
+}
+
 window.__game = { scene, camera, renderer, car, colliders, CFG };
+upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,
   tris: renderer.info.render.triangles,

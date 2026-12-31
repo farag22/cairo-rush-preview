@@ -955,6 +955,20 @@ if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
 parkCabins.instanceMatrix.needsUpdate = true;
 parkWheels.instanceMatrix.needsUpdate = true;
 
+// ---------- headlights (night only) -----------------------------------------
+const headLights = [];
+for (const sx of [-0.62, 0.62]) {
+  const sl = new THREE.SpotLight(0xfff0d0, 0, 42, 0.62, 0.45, 1.1);
+  sl.position.set(sx, 0.72, 2.1);
+  sl.target.position.set(sx * 1.6, 0.05, 26);
+  carRoot.add(sl); carRoot.add(sl.target);
+  headLights.push(sl);
+}
+function updateHeadlights() {
+  const n = Math.min(1, Math.max(0, (1 - DAYNIGHT.f) * 2.2));
+  for (const sl of headLights) sl.intensity = 3.4 * n;
+}
+
 // ---------- moving traffic ----------
 const AI_MAX = 24;
 const aiBodies = new THREE.InstancedMesh(cheapBodyGeo, cheapPaint, AI_MAX);
@@ -1516,6 +1530,7 @@ function tick(now) {
   PEDS.update(dt, car.pos.x, car.pos.z);
   DAYNIGHT.update(dt);
   LAMPS.update(DAYNIGHT.f);
+  updateHeadlights();
   AUDIO.update(dt, car.speed);
   MISSIONS.update(dt, now / 1000);
   renderer.render(scene, camera);

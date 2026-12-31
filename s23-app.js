@@ -1550,52 +1550,135 @@ const TL = (() => {
 })();
 
 
-// ---------- pedestrians on the sidewalks (2 instanced meshes)
+// ---------- pedestrians: low-poly humans, 2 LODs, walking the pavements
 const PEDS = (() => {
-  const N = 260;
-  const bodyG = new THREE.BoxGeometry(0.36, 0.76, 0.28);
-  const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.85 });
-  const bodies = new THREE.InstancedMesh(bodyG, bodyM, N);
-  const headG = new THREE.SphereGeometry(0.132, 8, 6);
-  const headM = new THREE.MeshStandardMaterial({ color: 0xc99a72, roughness: 0.9 });
-  const heads = new THREE.InstancedMesh(headG, headM, N);
-  const legG = new THREE.BoxGeometry(0.15, 0.46, 0.18);
-  const legM = new THREE.MeshStandardMaterial({ color: 0x242a33, roughness: 0.9 });
-  const legs = new THREE.InstancedMesh(legG, legM, N * 2);
-  const COLS = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f, 0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a];
-  const c = new THREE.Color();
-  for (let i = 0; i < N; i++) bodies.setColorAt(i, c.setHex(COLS[i % COLS.length]));
-  if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+  const N = 200;
+  const SKIN = [0xc99a72, 0xb07b52, 0x8a5a38, 0xd9b08c, 0xa8703f, 0xe0bb96];
+  const SHIRT = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f,
+    0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a, 0xe2e6ea, 0x7d3b2f, 0x2b3f2f, 0x9aa7b4];
+  const TROUSER = [0x2a2f38, 0x3a3f47, 0x4a4438, 0x22262c, 0x55504a, 0x2d3a4a];
+
+  // build one flat-shaded geometry out of tapered boxes: [cx,cy,cz,w,h,d,taperTop]
+  function boxesGeo(list) {
+    const pos = [], nor = [];
+    const tri = (a, b, c, cx, cy, cz) => {
+      let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const mx = (a[0] + b[0] + c[0]) / 3 - cx, my = (a[1] + b[1] + c[1]) / 3 - cy, mz = (a[2] + b[2] + c[2]) / 3 - cz;
+      if (nx * mx + ny * my + nz * mz < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
+      for (const q of [a, b, c]) { pos.push(q[0], q[1], q[2]); nor.push(nx, ny, nz); }
+    };
+    for (const bx of list) {
+      const cx = bx[0], cy = bx[1], cz = bx[2], w = bx[3], h = bx[4], d = bx[5];
+      const k = bx[6] === undefined ? 1 : bx[6];
+      const hw = w / 2, hh = h / 2, hd = d / 2, tw = hw * k, td = hd * k;
+      const b = [[cx - hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz + hd], [cx - hw, cy - hh, cz + hd]];
+      const t = [[cx - tw, cy + hh, cz - td], [cx + tw, cy + hh, cz - td], [cx + tw, cy + hh, cz + td], [cx - tw, cy + hh, cz + td]];
+      tri(b[0], b[1], t[1], cx, cy, cz); tri(b[0], t[1], t[0], cx, cy, cz);
+      tri(b[1], b[2], t[2], cx, cy, cz); tri(b[1], t[2], t[1], cx, cy, cz);
+      tri(b[2], b[3], t[3], cx, cy, cz); tri(b[2], t[3], t[2], cx, cy, cz);
+      tri(b[3], b[0], t[0], cx, cy, cz); tri(b[3], t[0], t[3], cx, cy, cz);
+      tri(t[0], t[1], t[2], cx, cy, cz); tri(t[0], t[2], t[3], cx, cy, cz);
+      tri(b[3], b[2], b[1], cx, cy, cz); tri(b[3], b[1], b[0], cx, cy, cz);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+
+  // torso (shoulders wider than the waist) + hips + neck, origin at the feet
+  const bodyGeo = boxesGeo([
+    [0, 0.92, 0, 0.33, 0.17, 0.22],       // hips
+    [0, 1.21, 0, 0.33, 0.44, 0.235, 1.34], // chest, flares to the shoulders
+    [0, 1.44, 0, 0.44, 0.07, 0.25],        // shoulder line
+    [0, 1.51, 0, 0.105, 0.09, 0.105],      // neck
+  ]);
+  const headGeo = boxesGeo([[0, 1.62, 0, 0.185, 0.21, 0.20, 0.88]]);
+  const armGeo = boxesGeo([                 // origin at the shoulder
+    [0, -0.245, 0, 0.095, 0.49, 0.11],
+    [0, -0.50, 0.015, 0.085, 0.10, 0.13],
+  ]);
+  const legGeo = boxesGeo([                 // origin at the hip
+    [0, -0.42, 0, 0.135, 0.84, 0.15],
+    [0, -0.815, 0.05, 0.13, 0.09, 0.25],
+  ]);
+  const farGeo = boxesGeo([                 // one-piece silhouette for anything past 40 m
+    [0, 0.37, 0, 0.30, 0.74, 0.16],
+    [0, 1.10, 0, 0.40, 0.72, 0.235, 1.15],
+    [0, 1.42, 0, 0.44, 0.08, 0.25],
+    [0, 1.60, 0, 0.19, 0.22, 0.20, 0.9],
+  ]);
+
+  const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.82, metalness: 0.0 }, o));
+  const bodies = new THREE.InstancedMesh(bodyGeo, mat({}), N);
+  const heads = new THREE.InstancedMesh(headGeo, mat({ roughness: 0.7 }), N);
+  const arms = new THREE.InstancedMesh(armGeo, mat({ roughness: 0.7 }), N * 2);
+  const legs = new THREE.InstancedMesh(legGeo, mat({ roughness: 0.85 }), N * 2);
+  const far = new THREE.InstancedMesh(farGeo, mat({}), N);
+  for (const mm of [bodies, heads, arms, legs, far]) {
+    mm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(mm.count * 3), 3);
+    mm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mm.frustumCulled = false;
+  }
+  bodies.castShadow = true; bodies.receiveShadow = true;
+  heads.castShadow = false; arms.castShadow = false; legs.castShadow = false; far.castShadow = false;
+  scene.add(bodies, heads, arms, legs, far);
+
   const peds = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), ql = new THREE.Quaternion();
-  const v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  const v = new THREE.Vector3(), sc = new THREE.Vector3();
   const yA = new THREE.Vector3(0, 1, 0), xA = new THREE.Vector3(1, 0, 0);
-  function respawn(pd, px, pz) {
-    const onZ = rnd() < 0.5;
-    const pitch = onZ ? CFG.blockX : CFG.blockZ;
-    const near = onZ ? px : pz;            // player's lateral coordinate on this axis
-    const alongP = onZ ? pz : px;
-    // most people walk the street the player is on, so the pavement is never empty
-    const sameStreet = rnd() < 0.62;
-    const line = sameStreet
-      ? Math.round(near / pitch) * pitch
-      : Math.round((near + (rnd() - 0.5) * 300) / pitch) * pitch;
-    pd.onZ = onZ; pd.line = line; pd.side = rnd() < 0.5 ? 1 : -1;
-    pd.dir = rnd() < 0.5 ? 1 : -1;
-    pd.wait = rnd() < 0.14;
+  const c = new THREE.Color();
+  const pick = (arr) => arr[(rnd() * arr.length) | 0];
+
+  function respawn(pd, px, pz, buddy) {
+    if (buddy) {
+      pd.onZ = buddy.onZ; pd.line = buddy.line; pd.side = buddy.side; pd.dir = buddy.dir;
+      pd.t = buddy.t + (rnd() - 0.5) * 2.4;
+    } else {
+      const onZ = rnd() < 0.45;
+      const pitch = onZ ? CFG.blockX : CFG.blockZ;
+      const near = onZ ? px : pz;
+      const alongP = onZ ? pz : px;
+      const line = Math.round((near + (rnd() - 0.5) * 320) / pitch) * pitch;
+      pd.onZ = onZ; pd.line = line; pd.side = rnd() < 0.5 ? 1 : -1;
+      pd.dir = rnd() < 0.5 ? 1 : -1;
+      pd.t = alongP + (rnd() - 0.5) * 170;
+    }
+    // never stand in the roadway: keep clear of the junctions
+    const cp = pd.onZ ? CFG.blockZ : CFG.blockX;
+    const j = Math.round(pd.t / cp) * cp;
+    if (Math.abs(pd.t - j) < 7) pd.t = j + (pd.t >= j ? 7 : -7) + (rnd() - 0.5) * 4;
+    pd.wait = rnd() < 0.12;
     pd.speed = pd.wait ? 0 : 0.85 + rnd() * 0.85;
-    pd.t = alongP + (rnd() - 0.5) * (sameStreet ? 130 : 170);
     pd.phase = rnd() * 6.28;
+    pd.sy = 0.90 + rnd() * 0.20;               // height
+    pd.sx = 0.88 + rnd() * 0.26;               // build
+    pd.shirt = new THREE.Color(pick(SHIRT));
+    pd.skin = new THREE.Color(pick(SKIN));
+    pd.trouser = new THREE.Color(pick(TROUSER));
   }
-  for (let i = 0; i < N; i++) { const pd = {}; respawn(pd, 0, 0); peds.push(pd); }
-  scene.add(bodies, heads, legs);
+  for (let i = 0; i < N; i++) {
+    const pd = {};
+    respawn(pd, 0, 0);
+    peds.push(pd);
+  }
+  // a third of the crowd moves in pairs and small groups
+  for (let i = 0; i < N; i++) if (rnd() < 0.34) respawn(peds[i], 0, 0, peds[(rnd() * N) | 0]);
+
+  const setCol = (mesh, idx, col) => { mesh.instanceColor.setXYZ(idx, col.r, col.g, col.b); };
+
   return {
     peds,
     update(dt, px, pz) {
       const L = TL.state();
+      let nNear = 0, nFar = 0;
       for (let i = 0; i < N; i++) {
         const pd = peds[i];
-        // wait at the kerb for the cross street, then walk over on its red
         const cp = pd.onZ ? CFG.blockZ : CFG.blockX;
         const nextC = pd.dir > 0
           ? Math.ceil((pd.t + 0.001) / cp) * cp
@@ -1608,27 +1691,50 @@ const PEDS = (() => {
         const x = pd.onZ ? pd.line + off : pd.t;
         const z = pd.onZ ? pd.t : pd.line + off;
         const dx = x - px, dz = z - pz;
-        if (dx * dx + dz * dz > 190 * 190) { respawn(pd, px, pz); continue; }
-        const bob = (pd.wait || hold) ? 0 : Math.abs(Math.sin((pd.t * 3.4) + pd.phase)) * 0.03;
-        const rotY = (pd.wait || hold)
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 190 * 190) { respawn(pd, px, pz); continue; }
+        const still = pd.wait || hold;
+        const bob = still ? 0 : Math.abs(Math.sin((pd.t * 3.4) + pd.phase)) * 0.028;
+        const rotY = still
           ? (pd.onZ ? (pd.side > 0 ? -Math.PI / 2 : Math.PI / 2) : (pd.side > 0 ? Math.PI : 0))
           : (pd.onZ ? (pd.dir > 0 ? 0 : Math.PI) : (pd.dir > 0 ? Math.PI / 2 : -Math.PI / 2));
         q.setFromAxisAngle(yA, rotY);
-        v.set(x, CURB_H + 1.23 + bob, z); m.compose(v, q, sc); bodies.setMatrixAt(i, m);
-        v.set(x, CURB_H + 1.73 + bob, z); m.compose(v, q, sc); heads.setMatrixAt(i, m);
-        const swing = (pd.wait || hold) ? 0 : Math.sin((pd.t * 3.4) + pd.phase) * 0.42;
-        for (let k = 0; k < 2; k++) {
-          const side = k ? 0.095 : -0.095;
-          qs.setFromAxisAngle(xA, k ? swing : -swing);
-          ql.copy(q).multiply(qs);
-          v.set(x + Math.cos(rotY) * side, CURB_H + 0.62 + bob, z - Math.sin(rotY) * side);
-          m.compose(v, ql, sc);
-          legs.setMatrixAt(i * 2 + k, m);
+        const sy = pd.sy, sx = pd.sx;
+        const sw = still ? 0 : Math.sin((pd.t * 3.6) + pd.phase);
+        if (d2 < 1600) {                      // full detail inside 40 m
+          sc.set(sx, sy, sx);
+          v.set(x, CURB_H + bob, z); m.compose(v, q, sc);
+          bodies.setMatrixAt(nNear, m); setCol(bodies, nNear, pd.shirt);
+          heads.setMatrixAt(nNear, m); setCol(heads, nNear, pd.skin);
+          const hipY = CURB_H + 0.86 * sy + bob, shY = CURB_H + 1.42 * sy + bob;
+          for (let k = 0; k < 2; k++) {
+            const sd = k ? 1 : -1;
+            // legs swing from the hip
+            qs.setFromAxisAngle(xA, sw * 0.55 * sd);
+            ql.copy(q).multiply(qs);
+            v.set(x + Math.cos(rotY) * 0.085 * sx * sd, hipY, z - Math.sin(rotY) * 0.085 * sx * sd);
+            m.compose(v, ql, sc); legs.setMatrixAt(nNear * 2 + k, m); setCol(legs, nNear * 2 + k, pd.trouser);
+            // arms swing opposite the legs
+            qs.setFromAxisAngle(xA, -sw * 0.42 * sd);
+            ql.copy(q).multiply(qs);
+            v.set(x + Math.cos(rotY) * 0.25 * sx * sd, shY, z - Math.sin(rotY) * 0.25 * sx * sd);
+            m.compose(v, ql, sc); arms.setMatrixAt(nNear * 2 + k, m); setCol(arms, nNear * 2 + k, pd.skin);
+          }
+          nNear++;
+        } else {                              // silhouette only past 40 m
+          sc.set(sx, sy, sx);
+          v.set(x, CURB_H + bob, z); m.compose(v, q, sc);
+          far.setMatrixAt(nFar, m); setCol(far, nFar, pd.shirt);
+          nFar++;
         }
       }
-      bodies.instanceMatrix.needsUpdate = true;
-      heads.instanceMatrix.needsUpdate = true;
-      legs.instanceMatrix.needsUpdate = true;
+      bodies.count = nNear; heads.count = nNear; arms.count = nNear * 2; legs.count = nNear * 2; far.count = nFar;
+      bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
+      arms.instanceMatrix.needsUpdate = true; legs.instanceMatrix.needsUpdate = true;
+      far.instanceMatrix.needsUpdate = true;
+      bodies.instanceColor.needsUpdate = true; heads.instanceColor.needsUpdate = true;
+      arms.instanceColor.needsUpdate = true; legs.instanceColor.needsUpdate = true;
+      far.instanceColor.needsUpdate = true;
     },
   };
 })();

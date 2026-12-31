@@ -2234,6 +2234,7 @@ async function upgradeAssets() {
   ]);
   const baseCols = ['#cdbfa6', '#b9ac93', '#d8cbb2', '#a89b86', '#c6b49b', '#b0a48f'];
   for (let i = 0; i < facadeMats.length; i++) {
+    if (FACADE_COLS[i] === '#glass') continue;   // curtain wall keeps its own texture
     const img = walls[i % walls.length];
     if (!img) continue;
     const [c, g] = cnv(512, 512);

@@ -961,7 +961,7 @@ function updateTraffic(dt) {
       ? Math.ceil((cur + 0.001) / pitch) * pitch
       : Math.floor((cur - 0.001) / pitch) * pitch;
     const dist = (nextLine - cur) * a.dir;
-    const mustStop = (light === 'r' || (light === 'y' && dist < 7)) && dist > 0.5 && dist < 8.5;
+    const mustStop = (light === 'r' || (light === 'y' && dist < 9)) && dist > 0.5 && dist < 4.6;
     if (!mustStop) a.t += a.dir * a.speed * dt;
     const onZ = a.axis === 'z';
     const cx = onZ ? a.line + a.off : a.t;

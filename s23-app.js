@@ -1084,8 +1084,8 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // ---------- driving --------------------------------------------------------
 const MAX_SPEED = 42;       // m/s ≈ 150 km/h
-const ACCEL = 11;
-const BRAKE = 22;
+const ACCEL = 4.6;       // with the falloff below this gives 0-100 km/h in ~8.2 s
+const BRAKE = 9;         // ~43 m from 100 km/h, like a real sedan
 const DRAG = 0.55;
 
 function insideBuilding(x, z, pad = 0.9) {
@@ -1105,7 +1105,11 @@ function updateCar(dt) {
   const steerTarget = (right ? 1 : 0) - (left ? 1 : 0);
   car.steer += (steerTarget * 1 - car.steer) * Math.min(1, dt * 9);
 
-  if (gas) { car.speed += ACCEL * dt; car.brakeHold = 0; }
+  if (gas) {
+    // pull tails off as speed climbs, so the car feels heavy instead of rocket-linear
+    const a = ACCEL * (1 - 0.72 * Math.max(0, car.speed) / MAX_SPEED);
+    car.speed += Math.max(0.9, a) * dt; car.brakeHold = 0;
+  }
   else if (brake) {
     car.brakeHold = (car.brakeHold || 0) + dt;
     if (car.speed > 0.2) car.speed = Math.max(0, car.speed - BRAKE * dt);

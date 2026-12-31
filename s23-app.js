@@ -1237,16 +1237,19 @@ const MISSIONS = (() => {
   // ---- HUD ----
   const hud = document.getElementById('hud');
   const moneyEl = document.createElement('div');
+  moneyEl.id = 'moneyBox';
   moneyEl.style.cssText = 'position:fixed;top:44px;left:12px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:6px 12px;font-variant-numeric:tabular-nums;color:#c9ffe4';
   moneyEl.innerHTML = '<span id="moneyVal" style="font-size:24px;font-weight:700">0</span> <small style="opacity:.75;font-size:12px">جنيه</small>';
   if (hud) hud.appendChild(moneyEl);
   const banner = document.createElement('div');
+  banner.id = 'navBanner';
   banner.style.cssText = 'position:fixed;top:64px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;color:#eaf2ff;font:600 15px system-ui;text-shadow:0 2px 8px #000a';
   banner.innerHTML = '<div style="display:flex;align-items:center;gap:8px;background:rgba(8,12,20,.6);border:1px solid rgba(120,200,255,.22);border-radius:12px;padding:7px 14px"><span id="navArrow" style="display:inline-block;font-size:15px;color:#7ef0c0;transition:transform .12s linear">▲</span><span id="objective"></span></div>';
   document.body.appendChild(banner);
   const objEl = document.getElementById('objective');
   // shift goal + progress
   const goalWrap = document.createElement('div');
+  goalWrap.id = 'goalWrap';
   goalWrap.style.cssText = 'position:fixed;top:104px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;color:#dbe9ff;font:600 12px system-ui';
   goalWrap.innerHTML = '<div style="background:rgba(8,12,20,.55);border:1px solid rgba(120,200,255,.2);border-radius:10px;padding:5px 12px;min-width:190px;text-align:center"><div id="goalTxt"></div><div style="height:4px;border-radius:3px;background:rgba(255,255,255,.16);margin-top:5px;overflow:hidden"><div id="goalBar" style="height:100%;width:0%;background:linear-gradient(90deg,#35e0a0,#7ef0c0)"></div></div></div>';
   document.body.appendChild(goalWrap);
@@ -1364,6 +1367,7 @@ const UPGR = (() => {
   const mul = (k) => 1 + (items[k].lvl - 1) * 0.12;
 
   const btn = document.createElement('button');
+  btn.id = 'upgBtn';
   btn.textContent = 'ترقيات';
   btn.style.cssText = 'position:fixed;top:92px;left:12px;z-index:9;border:1px solid rgba(120,200,255,.35);background:rgba(10,16,26,.62);color:#dff;border-radius:12px;padding:7px 12px;font:600 13px system-ui';
   document.body.appendChild(btn);
@@ -1423,6 +1427,22 @@ const UPGR = (() => {
   panel.addEventListener('click', (e) => { if (e.target === panel) panel.style.display = 'none'; });
 
   return { mul, items, refresh, get open() { return panel.style.display === 'flex'; } };
+})();
+
+// ---------- narrow-screen layout (A13: 360x800 CSS px) ----------------------
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+    @media (max-width: 480px) {
+      #moneyBox { top: 4px !important; left: 6px !important; padding: 4px 9px !important; }
+      #moneyVal { font-size: 19px !important; }
+      #upgBtn  { top: 36px !important; left: 6px !important; padding: 5px 9px !important; font-size: 12px !important; }
+      #muteBtn { top: 36px !important; left: 80px !important; padding: 5px 9px !important; font-size: 12px !important; }
+      #navBanner { top: 74px !important; font-size: 13px !important; }
+      #goalWrap { top: 118px !important; }
+      #fps { top: 4px !important; left: 6px !important; font-size: 10px !important; opacity: .55 !important; }
+    }`;
+  document.head.appendChild(st);
 })();
 
 // ---------- loop -----------------------------------------------------------
@@ -1695,6 +1715,7 @@ const AUDIO = (() => {
   }
 
   const muteBtn = document.createElement('button');
+  muteBtn.id = 'muteBtn';
   muteBtn.textContent = muted ? '🔇 مكتوم' : '🔊 الصوت';
   muteBtn.style.cssText = 'position:fixed;top:132px;left:12px;z-index:9;border:1px solid rgba(120,200,255,.35);background:rgba(10,16,26,.62);color:#dff;border-radius:12px;padding:7px 12px;font:600 13px system-ui';
   muteBtn.addEventListener('click', () => { init(); setMuted(!muted); });

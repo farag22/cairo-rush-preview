@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#dcc0a4;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js" } }</script>
+</head><body>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcc0a4);
+scene.fog = new THREE.Fog(0xdcc0a4, 40, 200);
+const camera = new THREE.PerspectiveCamera(62, W / H, 0.1, 400);
+camera.position.set(0, 1.55, 6);
+camera.lookAt(0, 1.0, 0);
+
+const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x8a7a66, 1.5); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe8c8, 2.0); sun.position.set(-30, 60, 25); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -25; sun.shadow.camera.right = 25; sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x9a9287, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// ---- silhouette parts
+function boxesGeo(list) {
+  const pos = [], nor = [];
+  const tri = (a, b, c, cx, cy, cz) => {
+    let ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+    let vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+    let nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+    const mx=(a[0]+b[0]+c[0])/3-cx, my=(a[1]+b[1]+c[1])/3-cy, mz=(a[2]+b[2]+c[2])/3-cz;
+    if (nx*mx+ny*my+nz*mz < 0) { const t=b; b=c; c=t; nx=-nx; ny=-ny; nz=-nz; }
+    for (const q of [a,b,c]) { pos.push(q[0],q[1],q[2]); nor.push(nx,ny,nz); }
+  };
+  for (const bx of list) {
+    const cx=bx[0], cy=bx[1], cz=bx[2], w=bx[3], h=bx[4], d=bx[5], k=bx[6]===undefined?1:bx[6];
+    const hw=w/2, hh=h/2, hd=d/2, tw=hw*k, td=hd*k;
+    const b=[[cx-hw,cy-hh,cz-hd],[cx+hw,cy-hh,cz-hd],[cx+hw,cy-hh,cz+hd],[cx-hw,cy-hh,cz+hd]];
+    const t=[[cx-tw,cy+hh,cz-td],[cx+tw,cy+hh,cz-td],[cx+tw,cy+hh,cz+td],[cx-tw,cy+hh,cz+td]];
+    tri(b[0],b[1],t[1],cx,cy,cz); tri(b[0],t[1],t[0],cx,cy,cz);
+    tri(b[1],b[2],t[2],cx,cy,cz); tri(b[1],t[2],t[1],cx,cy,cz);
+    tri(b[2],b[3],t[3],cx,cy,cz); tri(b[2],t[3],t[2],cx,cy,cz);
+    tri(b[3],b[0],t[0],cx,cy,cz); tri(b[3],t[0],t[3],cx,cy,cz);
+    tri(t[0],t[1],t[2],cx,cy,cz); tri(t[0],t[2],t[3],cx,cy,cz);
+    tri(b[3],b[2],b[1],cx,cy,cz); tri(b[3],b[1],b[0],cx,cy,cz);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
+const TORSO = boxesGeo([
+  [0, 0.86, 0, 0.29, 0.14, 0.20],          // hips
+  [0, 1.13, 0, 0.28, 0.44, 0.215, 1.55],   // chest: 0.28 at the waist -> 0.43 at the shoulders
+  [0, 1.36, 0, 0.43, 0.05, 0.23],          // shoulder line
+]);
+const NECK = boxesGeo([[0, 1.45, 0, 0.072, 0.16, 0.072]]);
+const HEAD = boxesGeo([[0, 1.63, 0, 0.20, 0.22, 0.195, 0.9]]);
+const ARM  = boxesGeo([[0, -0.23, 0, 0.062, 0.46, 0.09], [0, -0.48, 0.01, 0.058, 0.09, 0.10]]);
+const LEG  = boxesGeo([[0, -0.40, 0, 0.125, 0.80, 0.14], [0, -0.775, 0.045, 0.12, 0.08, 0.24]]);
+const FAR  = boxesGeo([
+  [0, 0.40, 0, 0.30, 0.80, 0.15],
+  [0, 1.12, 0, 0.30, 0.50, 0.22, 1.4],
+  [0, 1.45, 0, 0.075, 0.16, 0.075],
+  [0, 1.63, 0, 0.20, 0.22, 0.195, 0.9],
+]);
+
+const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o));
+const SHIRTS = [0x33465e, 0x5c4a3c, 0x46525a, 0x6b5f4a, 0x2f5148, 0xb9bec4];
+
+function person(x, z, opts) {
+  const g = new THREE.Group();
+  const shirt = new THREE.Color(opts.shirt), trouser = new THREE.Color(0x2b3038), skin = new THREE.Color(0xc9a184);
+  const sy = opts.sy || 1, sx = opts.sx || 1;
+  g.position.set(x, 0, z);
+  g.scale.set(sx, sy, sx);
+  g.rotation.y = opts.rotY || 0;
+  const add = (geo, m, y, dx, dz) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(dx||0, y, dz||0); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+  add(TORSO, mat({ color: shirt }), 0);
+  add(NECK, mat({ color: skin, roughness: 0.7 }), 0);
+  add(HEAD, mat({ color: skin, roughness: 0.7 }), 0);
+  const swing = opts.swing || 0;
+  for (const s of [-1, 1]) {
+    const a = add(ARM, mat({ color: shirt }), 1.34, s * 0.205);
+    a.rotation.x = -swing * 0.5 * s;
+    const l = add(LEG, mat({ color: trouser }), 0.80, s * 0.085);
+    l.rotation.x = swing * 0.55 * s;
+  }
+  scene.add(g);
+  return g;
+}
+
+// three distances on the centre line + a small group
+person(0, -4,  { shirt: SHIRTS[0], swing: 0.5 });        // 10 m
+person(0, -14, { shirt: SHIRTS[1], swing: 0.8, sy: 1.04 }); // 20 m
+person(1.4, -14, { shirt: SHIRTS[2], swing: 0.4, sx: 1.1 });
+person(0, -34, { shirt: SHIRTS[3], swing: 0.6 });        // 40 m
+person(1.6, -34, { shirt: SHIRTS[4], swing: 0.5 });
+person(-1.7, -34, { shirt: SHIRTS[5], swing: 0.7 });
+
+renderer.render(scene, camera);
+window.__ped = { scene, camera, renderer };
+</script></body></html>

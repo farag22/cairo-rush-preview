@@ -1552,7 +1552,7 @@ const TL = (() => {
 
 // ---------- pedestrians: low-poly humans, 2 LODs, walking the pavements
 const PEDS = (() => {
-  const N = 0;   // pedestrians are off until the silhouette is right
+  const N = 200;
   const SKIN = [0xc99a72, 0xb07b52, 0x8a5a38, 0xd9b08c, 0xa8703f, 0xe0bb96];
   const SHIRT = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f,
     0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a, 0xe2e6ea, 0x7d3b2f, 0x2b3f2f, 0x9aa7b4];
@@ -1590,27 +1590,30 @@ const PEDS = (() => {
     return g;
   }
 
-  // torso (shoulders wider than the waist) + hips + neck, origin at the feet
+  // stylised silhouette that still reads as a person at 40 m:
+  // small head on a narrow neck, chest that tapers to the waist, two separate legs
   const bodyGeo = boxesGeo([
-    [0, 0.92, 0, 0.33, 0.17, 0.22],       // hips
-    [0, 1.21, 0, 0.33, 0.44, 0.235, 1.34], // chest, flares to the shoulders
-    [0, 1.44, 0, 0.44, 0.07, 0.25],        // shoulder line
-    [0, 1.51, 0, 0.105, 0.09, 0.105],      // neck
+    [0, 0.86, 0, 0.29, 0.14, 0.20],          // hips
+    [0, 1.13, 0, 0.28, 0.44, 0.215, 1.55],   // chest: 0.28 at the waist -> 0.43 at the shoulders
+    [0, 1.36, 0, 0.43, 0.05, 0.23],          // shoulder line
   ]);
-  const headGeo = boxesGeo([[0, 1.62, 0, 0.185, 0.21, 0.20, 0.88]]);
-  const armGeo = boxesGeo([                 // origin at the shoulder
-    [0, -0.245, 0, 0.095, 0.49, 0.11],
-    [0, -0.50, 0.015, 0.085, 0.10, 0.13],
+  const headGeo = boxesGeo([                  // neck + head, both skin
+    [0, 1.45, 0, 0.072, 0.16, 0.072],
+    [0, 1.63, 0, 0.20, 0.22, 0.195, 0.9],
   ]);
-  const legGeo = boxesGeo([                 // origin at the hip
-    [0, -0.42, 0, 0.135, 0.84, 0.15],
-    [0, -0.815, 0.05, 0.13, 0.09, 0.25],
+  const armGeo = boxesGeo([                   // origin at the shoulder
+    [0, -0.23, 0, 0.062, 0.46, 0.09],
+    [0, -0.48, 0.01, 0.058, 0.09, 0.10],
   ]);
-  const farGeo = boxesGeo([                 // one-piece silhouette for anything past 40 m
-    [0, 0.37, 0, 0.30, 0.74, 0.16],
-    [0, 1.10, 0, 0.40, 0.72, 0.235, 1.15],
-    [0, 1.42, 0, 0.44, 0.08, 0.25],
-    [0, 1.60, 0, 0.19, 0.22, 0.20, 0.9],
+  const legGeo = boxesGeo([                   // origin at the hip
+    [0, -0.40, 0, 0.125, 0.80, 0.14],
+    [0, -0.775, 0.045, 0.12, 0.08, 0.24],
+  ]);
+  const farGeo = boxesGeo([                   // one piece past 40 m
+    [0, 0.40, 0, 0.30, 0.80, 0.15],
+    [0, 1.12, 0, 0.30, 0.50, 0.22, 1.4],
+    [0, 1.45, 0, 0.075, 0.16, 0.075],
+    [0, 1.63, 0, 0.20, 0.22, 0.195, 0.9],
   ]);
 
   const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.82, metalness: 0.0 }, o));
@@ -1706,7 +1709,7 @@ const PEDS = (() => {
           v.set(x, CURB_H + bob, z); m.compose(v, q, sc);
           bodies.setMatrixAt(nNear, m); setCol(bodies, nNear, pd.shirt);
           heads.setMatrixAt(nNear, m); setCol(heads, nNear, pd.skin);
-          const hipY = CURB_H + 0.86 * sy + bob, shY = CURB_H + 1.42 * sy + bob;
+          const hipY = CURB_H + 0.80 * sy + bob, shY = CURB_H + 1.34 * sy + bob;
           for (let k = 0; k < 2; k++) {
             const sd = k ? 1 : -1;
             // legs swing from the hip
@@ -1717,8 +1720,8 @@ const PEDS = (() => {
             // arms swing opposite the legs
             qs.setFromAxisAngle(xA, -sw * 0.42 * sd);
             ql.copy(q).multiply(qs);
-            v.set(x + Math.cos(rotY) * 0.25 * sx * sd, shY, z - Math.sin(rotY) * 0.25 * sx * sd);
-            m.compose(v, ql, sc); arms.setMatrixAt(nNear * 2 + k, m); setCol(arms, nNear * 2 + k, pd.skin);
+            v.set(x + Math.cos(rotY) * 0.205 * sx * sd, shY, z - Math.sin(rotY) * 0.205 * sx * sd);
+            m.compose(v, ql, sc); arms.setMatrixAt(nNear * 2 + k, m); setCol(arms, nNear * 2 + k, pd.shirt);
           }
           nNear++;
         } else {                              // silhouette only past 40 m

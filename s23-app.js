@@ -123,6 +123,34 @@ function asphaltTexture() {
     for (let k = 0; k < 10; k++) { x += (Math.random() - 0.5) * 30; y += (Math.random() - 0.5) * 30; g.lineTo(x, y); }
     g.stroke();
   }
+  // repair patches: slightly lighter, hard edged, different sizes
+  for (let i = 0; i < 6; i++) {
+    const w = 14 + Math.random() * 46, h = 10 + Math.random() * 30;
+    const x = Math.random() * 256, y = Math.random() * 256;
+    g.fillStyle = 'rgba(' + (108 + Math.random() * 22 | 0) + ',' + (106 + Math.random() * 20 | 0) + ',' + (100 + Math.random() * 18 | 0) + ',0.55)';
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(30,30,30,0.35)'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+  }
+  // oil stains and tyre smudges
+  for (let i = 0; i < 7; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 6 + Math.random() * 16;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(16,16,18,0.42)'); rg.addColorStop(1, 'rgba(16,16,18,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, len = 40 + Math.random() * 90;
+    g.fillStyle = 'rgba(24,24,26,0.20)';
+    g.fillRect(x, y, len, 3 + Math.random() * 4);
+  }
+  // hairline cracks
+  for (let i = 0; i < 8; i++) {
+    g.strokeStyle = 'rgba(26,26,26,0.5)'; g.lineWidth = 1;
+    let x = Math.random() * 256, y = Math.random() * 256;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 24; y += (Math.random() - 0.5) * 24; g.lineTo(x, y); }
+    g.stroke();
+  }
   return c;
 }
 
@@ -141,7 +169,7 @@ function pavementTexture() {
 
 // upper facade: plaster + window grid (world-mapped, 3.2 m floor pitch)
 const FACADE_COLS = ['#d7c9ad', '#c4b295', '#b06a52', '#9a6248', '#b9bcc0',
-  '#e6e2d8', '#c2a86a', '#a9b49a', '#cbb3a4', '#8f9aa3'];
+  '#e6e2d8', '#c2a86a', '#9a6248', '#cbb3a4', '#8f9aa3', '#glass'];
 function paintWindows(g) {
   // one floor per texture tile: 2 windows side by side, 3.2 m pitch
   const cols = 2, rows = 1;
@@ -184,8 +212,44 @@ function bandTexture() {
   return c;
 }
 
+function glassFacade(g) {
+  // dark curtain wall: mullion grid + spandrel bands + a faint sky reflection
+  g.fillStyle = '#1b2734'; g.fillRect(0, 0, 512, 512);
+  const sky = g.createLinearGradient(0, 0, 512, 512);
+  sky.addColorStop(0, 'rgba(150,186,214,0.42)');
+  sky.addColorStop(0.45, 'rgba(84,116,146,0.22)');
+  sky.addColorStop(1, 'rgba(18,28,40,0.0)');
+  g.fillStyle = sky; g.fillRect(0, 0, 512, 512);
+  // one floor per tile, four panes across
+  for (let cx = 0; cx < 4; cx++) for (let cy = 0; cy < 1; cy++) {
+    const pw = 128, x = cx * pw, y = 0;
+    const gr = g.createLinearGradient(x, y, x + pw, y + 512);
+    gr.addColorStop(0, 'rgba(64,96,126,0.75)');
+    gr.addColorStop(0.5, 'rgba(30,46,64,0.9)');
+    gr.addColorStop(1, 'rgba(20,30,44,0.95)');
+    g.fillStyle = gr; g.fillRect(x + 5, y + 8, pw - 10, 380);
+    // faint sky streak across the pane
+    g.fillStyle = 'rgba(186,214,236,0.10)';
+    g.beginPath(); g.moveTo(x + 10, y + 330); g.lineTo(x + pw - 10, y + 90); g.lineTo(x + pw - 10, y + 150); g.lineTo(x + 10, y + 390); g.closePath(); g.fill();
+  }
+  // spandrel band at the floor line
+  g.fillStyle = 'rgba(44,58,74,0.95)'; g.fillRect(0, 392, 512, 120);
+  g.fillStyle = 'rgba(24,34,46,0.9)'; g.fillRect(0, 392, 512, 8);
+  // mullions: verticals every pane, horizontals at head and sill
+  g.fillStyle = 'rgba(196,206,216,0.85)';
+  for (let cx = 0; cx <= 4; cx++) g.fillRect(cx * 128 - 2, 0, 5, 512);
+  g.fillStyle = 'rgba(188,198,210,0.8)';
+  g.fillRect(0, 4, 512, 6); g.fillRect(0, 386, 512, 6); g.fillRect(0, 508, 512, 4);
+  // dirt streaks
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = 'rgba(12,18,26,' + (0.05 + Math.random() * 0.1).toFixed(2) + ')';
+    const x = Math.random() * 512; g.fillRect(x, Math.random() * 300, 2 + Math.random() * 4, 40 + Math.random() * 120);
+  }
+}
+
 function facadeTexture(wall) {
   const [c, g] = cnv(512, 512);
+  if (wall === '#glass') { glassFacade(g); return c; }
   g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
   noiseFill(g, 512, 512, 0, 18, 1);
   paintWindows(g);
@@ -499,6 +563,28 @@ function partsGeo(list) {
   return g;
 }
 
+// ---------- contact shadows: one soft dark quad under each thing, not a real shadow
+function blobTexture() {
+  const [c, g] = cnv(128, 128);
+  const gr = g.createRadialGradient(64, 64, 16, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(0,0,0,0.90)');
+  gr.addColorStop(0.55, 'rgba(0,0,0,0.52)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return c;
+}
+const blobMat = new THREE.MeshBasicMaterial({ map: tex(blobTexture()), transparent: true, opacity: 0.62, depthWrite: false });
+const bShadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), blobMat, 1100);
+bShadow.count = 0; bShadow.frustumCulled = false; world.add(bShadow);
+const qFlat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+function addContactShadow(x, z, sx, sz, yaw, y) {
+  if (bShadow.count >= 1100) return;
+  const q = new THREE.Quaternion().setFromAxisAngle(yAxis, yaw || 0).multiply(qFlat);
+  vP.set(x, (y === undefined ? CURB_H : y) + 0.012, z); vS.set(sx, sz, 1);
+  m4.compose(vP, q, vS);
+  bShadow.setMatrixAt(bShadow.count++, m4);
+}
+
 // ---------- buildings ------------------------------------------------------
 const facadeMats = FACADE_COLS.map((col) => {
   const t = tex(facadeTexture(col));
@@ -525,11 +611,17 @@ const shopMats = SHOP_SIGNS.map((_, i) => {
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a8377, roughness: 0.95 });
 
 const CAP = 1400;
+// buildings split into four city quadrants so three.js can cull the half behind the camera
+const UCHUNK = Math.ceil(CAP / 2);
 const upper = facadeMats.map((m) => {
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
-  im.castShadow = true; im.receiveShadow = true; im.count = 0;
-  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3);
-  world.add(im); return im;
+  const arr = [];
+  for (let k = 0; k < 4; k++) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, UCHUNK);
+    im.castShadow = true; im.receiveShadow = true; im.count = 0;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(UCHUNK * 3).fill(1), 3);
+    world.add(im); arr.push(im);
+  }
+  return arr;
 });
 const bandMat = worldMapped(new THREE.MeshStandardMaterial({ map: tex(bandTexture()), color: 0x9a9082, roughness: 0.95 }), 4.0, 3.4);
 const lower = shopMats.map((m) => {
@@ -631,8 +723,9 @@ function addFacadeDetail(cx, cz, w, d, h, rotY, outX, outZ) {
 function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   const ui = variant % upper.length;
   const si = Math.floor(rnd() * lower.length);
-  const u = upper[ui], l = lower[si];
-  if (u.count >= CAP || l.count >= CAP) return;
+  const u = upper[ui][(cx >= 0 ? 1 : 0) + (cz >= 0 ? 2 : 0)];
+  const l = lower[si];
+  if (u.count >= UCHUNK || l.count >= CAP) return;
   const groundY = CURB_H;
   const lowerH = 3.4;
   // shopfront band
@@ -663,6 +756,7 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
     roofs.setMatrixAt(roofs.count++, m4);
   }
+  addContactShadow(cx, cz, w + 2.6, d + 2.6, rotY);
   addAwning(cx, cz, w, d, rotY, outX, outZ, h);
   addRoofClutter(cx, cz, w, d, rotY, h);
   addFacadeDetail(cx, cz, w, d, h, rotY, outX, outZ);
@@ -706,11 +800,63 @@ for (const b of blockList) {
     }
   }
 }
-for (const im of upper) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+// ---------- kerbside clutter: bins, fruit carts, kiosks (geometry only)
+const clutterMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.03 });
+const binGeo = partsGeo([[0, 0.47, 0, 0.60, 0.94, 0.60], [0, 0.98, 0, 0.66, 0.07, 0.66], [0, 1.04, 0, 0.20, 0.05, 0.20]]);
+const bins = new THREE.InstancedMesh(binGeo, clutterMat(), 520);
+const cartGeo = partsGeo([
+  [0, 0.62, 0, 1.55, 0.10, 0.85],      // bed
+  [0, 0.95, -0.40, 1.55, 0.55, 0.06],  // back board
+  [-0.76, 0.95, 0, 0.06, 0.55, 0.85],
+  [0.76, 0.95, 0, 0.06, 0.55, 0.85],
+  [0, 1.55, 0, 1.75, 0.07, 1.05],      // canopy
+  [0, 0.30, 0, 1.30, 0.10, 0.10],      // axle
+]);
+const carts = new THREE.InstancedMesh(cartGeo, clutterMat(), 90);
+const kioskGeo = partsGeo([
+  [0, 1.15, 0, 2.20, 2.30, 1.90],
+  [0, 2.36, 0, 2.50, 0.14, 2.20],      // roof slab
+  [0, 1.05, 0.98, 1.70, 0.90, 0.10],   // counter front
+]);
+const kiosks = new THREE.InstancedMesh(kioskGeo, clutterMat(), 60);
+for (const im of [bins, carts, kiosks]) {
+  im.count = 0; im.castShadow = true; im.receiveShadow = true;
+  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.instanceMatrix.count * 3).fill(1), 3);
+  world.add(im);
+}
+const CLUTTER_COLS = [0x3f5a46, 0x5a5f66, 0x8a4a32, 0xb9a06a, 0x2f4a6b, 0xc8c2b4, 0x7a3b2a];
+for (const b of blockList) {
+  for (const e of [{ axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'z', sign: -1 }, { axis: 'z', sign: 1 }]) {
+    const along = e.axis === 'x' ? blockD : blockW;
+    const half = (e.axis === 'x' ? blockW : blockD) / 2;
+    const n = 2 + ((rnd() * 3) | 0);
+    for (let k = 0; k < n; k++) {
+      const u = (rnd() - 0.5) * (along - 8);
+      const off = half - (1.0 + rnd() * 0.9);
+      let x, z;
+      if (e.axis === 'x') { x = b.cx + e.sign * off; z = b.cz + u; } else { z = b.cz + e.sign * off; x = b.cx + u; }
+      if (Math.hypot(x, z) > CFG.radius + 30) continue;
+      const pickT = rnd();
+      const yaw = (e.axis === 'x' ? Math.PI / 2 : 0) + (rnd() - 0.5) * 0.5;
+      let im;
+      if (pickT < 0.58) im = bins; else if (pickT < 0.85) im = carts; else im = kiosks;
+      if (im.count >= im.instanceMatrix.count) continue;
+      vP.set(x, CURB_H, z); vS.set(1, 1, 1);
+      m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, yaw), vS);
+      im.setMatrixAt(im.count, m4);
+      im.setColorAt(im.count, cTmp.setHex(CLUTTER_COLS[(rnd() * CLUTTER_COLS.length) | 0]));
+      im.count++;
+    }
+  }
+}
+for (const im of [bins, carts, kiosks]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+
+for (const arr of upper) for (const im of arr) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
 for (const im of [balconies, shades, acUnits, dishes]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
 for (const im of lower) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
 for (const im of fronts) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
-roofs.count = roofs.count; roofs.instanceMatrix.needsUpdate = true;
+roofs.instanceMatrix.needsUpdate = true;
+bShadow.instanceMatrix.needsUpdate = true;
 
 // ---------- street lamps ---------------------------------------------------
 const lampMat = new THREE.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.6, metalness: 0.6 });
@@ -751,6 +897,7 @@ for (let ix = -nBX; ix <= nBX; ix++) {
       const lx = x + s * (HALF + 0.7), lz = z + CFG.blockZ * 0.5;
       vP.set(lx, CURB_H + 3.6, lz); vS.set(1, 1, 1); m4.compose(vP, q0, vS);
       lamps.setMatrixAt(lamps.count++, m4);
+      addContactShadow(lx, lz, 1.5, 1.5, 0);
       vP.set(lx - s * 0.8, CURB_H + 7.1, lz); m4.compose(vP, q0, vS);
       arms.setMatrixAt(arms.count++, m4);
       vP.set(lx - s * 0.8, CURB_H + 7.0, lz); m4.compose(vP, q0, vS);
@@ -1137,6 +1284,9 @@ world.add(aiBodies, aiCabins);
 const aiLampMat = new THREE.MeshBasicMaterial({ color: 0xfff2cf, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 const aiLamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.44, 0.26), aiLampMat, AI_MAX * 2);
 aiLamps.frustumCulled = false; world.add(aiLamps);
+// contact shadow under every AI car
+const aiShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.4, 2.6), blobMat, AI_MAX);
+aiShadows.frustumCulled = false; world.add(aiShadows);
 
 const aiCars = [];
 function aiRespawn(a, px, pz) {
@@ -1159,6 +1309,7 @@ for (let i = 0; i < AI_MAX; i++) {
 }
 if (aiBodies.instanceColor) aiBodies.instanceColor.needsUpdate = true;
 const aiQ = new THREE.Quaternion();
+const aiQ2 = new THREE.Quaternion();
 const aiV = new THREE.Vector3();
 const aiS = new THREE.Vector3(1, 1, 1);
 function updateTraffic(dt) {
@@ -1208,6 +1359,10 @@ function updateTraffic(dt) {
     m4.compose(aiV, aiQ, aiS);
     aiBodies.setMatrixAt(i, m4);
     aiCabins.setMatrixAt(i, m4);
+    aiQ2.setFromAxisAngle(yAxis, rotY).multiply(qFlat);
+    aiV.set(x2, 0.014, z2);
+    m4.compose(aiV, aiQ2, aiS);
+    aiShadows.setMatrixAt(i, m4);
     const fwdX = Math.sin(rotY), fwdZ = Math.cos(rotY);
     for (let k = 0; k < 2; k++) {
       const side = k === 0 ? -0.62 : 0.62;
@@ -1219,6 +1374,7 @@ function updateTraffic(dt) {
   aiBodies.instanceMatrix.needsUpdate = true;
   aiCabins.instanceMatrix.needsUpdate = true;
   aiLamps.instanceMatrix.needsUpdate = true;
+  aiShadows.instanceMatrix.needsUpdate = true;
   aiLampMat.opacity = Math.min(1, Math.max(0, (1 - DAYNIGHT.f) * 1.9)) * 0.9;
 }
 
@@ -1386,8 +1542,7 @@ const MISSIONS = (() => {
   const beamMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 16, 24, 1, true), beamMat);
   beam.position.y = 8; group.add(beam);
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 4), new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.9 }));
-  arrow.rotation.x = Math.PI; arrow.position.y = 4.2; group.add(arrow);
+  // no floating arrow: the pickup reads from the ground ring plus a soft beam
   group.visible = false;
 
   // ---- HUD ----
@@ -2115,6 +2270,6 @@ window.__info = () => ({
   calls: renderer.info.render.calls,
   tris: renderer.info.render.triangles,
   meshes: renderer.info.memory.geometries,
-  buildings: upper.reduce((a, m) => a + m.count, 0),
+  buildings: upper.reduce((a, arr) => a + arr.reduce((b, m) => b + m.count, 0), 0),
 });
 requestAnimationFrame(tick);

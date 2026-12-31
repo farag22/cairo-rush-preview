@@ -431,7 +431,7 @@ for (const b of blockList) {
         x = b.cx + centre;
         rotY = 0;
       }
-      const oX = e.axis === 'x' ? -e.sign : 0, oZ = e.axis === 'z' ? -e.sign : 0;
+      const oX = e.axis === 'x' ? e.sign : 0, oZ = e.axis === 'z' ? e.sign : 0;
       if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * 6), rotY, oX, oZ);
       t += w + 1.2 + rnd() * 2.2;
     }
@@ -471,8 +471,8 @@ lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
 // ---------- car ------------------------------------------------------------
 const carRoot = new THREE.Group();
 scene.add(carRoot);
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc41f3a, roughness: 0.32, metalness: 0.55 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x0d141c, roughness: 0.08, metalness: 0.9 });
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc41f3a, roughness: 0.34, metalness: 0.35, envMapIntensity: 0.7 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x141c26, roughness: 0.12, metalness: 0.8, envMapIntensity: 0.9 });
 const tyreMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95 });
 const rimMat = new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.3, metalness: 0.9 });
 

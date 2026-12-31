@@ -526,8 +526,8 @@ lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
 const carRoot = new THREE.Group();
 scene.add(carRoot);
 
-const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x8f1622, roughness: 0.34, metalness: 0.18, clearcoat: 0.75, clearcoatRoughness: 0.18, envMapIntensity: 0.45 });
-const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1219, roughness: 0.06, metalness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 0.9 });
+const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x8f1622, roughness: 0.34, metalness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.22 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.14, metalness: 0.35, envMapIntensity: 0.3 });
 const tyreMat  = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95, metalness: 0.0 });
 const rimMat   = new THREE.MeshStandardMaterial({ color: 0xc3c8ce, roughness: 0.28, metalness: 0.95, envMapIntensity: 1.0 });
 const trimMat  = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.62, metalness: 0.25 });
@@ -724,10 +724,10 @@ function updateCar(dt) {
   for (const w of wheels) w.rotation.x += spin;
 
   // camera chase
-  const camDist = 8.6, camH = 3.35;
+  const camDist = 9.4, camH = 3.8;
   const cx = car.pos.x - fx * camDist, cz = car.pos.z - fz * camDist;
   camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 6));
-  camera.lookAt(car.pos.x + fx * 6, 1.25, car.pos.z + fz * 6);
+  camera.lookAt(car.pos.x + fx * 8, 1.35, car.pos.z + fz * 8);
 
   sun.position.set(car.pos.x - 90, 120, car.pos.z + 60);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
@@ -741,13 +741,24 @@ function updateCar(dt) {
 // ---------- loop -----------------------------------------------------------
 let last = performance.now();
 let acc = 0, frames = 0, fps = 0;
+let qLevel = 0, qTimer = 0;
+function adaptQuality(dt, f) {
+  qTimer += dt;
+  if (qTimer < 1.6 || qLevel >= 3) return;
+  qTimer = 0;
+  if (f >= 30) return;
+  qLevel++;
+  if (qLevel === 1) renderer.setPixelRatio(1);
+  else if (qLevel === 2) { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  else { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+}
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateCar(dt);
   renderer.render(scene, camera);
   acc += dt; frames++;
-  if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; }
+  if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }
   requestAnimationFrame(tick);
 }
 
@@ -831,7 +842,7 @@ async function upgradeAssets() {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = env.texture;
-    scene.environmentIntensity = 0.35;
+    scene.environmentIntensity = 0.22;
   } catch (e) { /* optional */ }
 }
 

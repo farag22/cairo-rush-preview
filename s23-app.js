@@ -1552,7 +1552,7 @@ const TL = (() => {
 
 // ---------- pedestrians: low-poly humans, 2 LODs, walking the pavements
 const PEDS = (() => {
-  const N = 200;
+  const N = 0;   // pedestrians are off until the silhouette is right
   const SKIN = [0xc99a72, 0xb07b52, 0x8a5a38, 0xd9b08c, 0xa8703f, 0xe0bb96];
   const SHIRT = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f,
     0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a, 0xe2e6ea, 0x7d3b2f, 0x2b3f2f, 0x9aa7b4];

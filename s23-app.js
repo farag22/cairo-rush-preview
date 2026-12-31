@@ -1048,13 +1048,13 @@ function updateTraffic(dt) {
       const b = aiCars[j];
       if (b.axis !== a.axis || b.line !== a.line || b.dir !== a.dir) continue;
       const gap = (b.t - a.t) * a.dir;
-      if (gap > -9 && gap < 30) limit = Math.min(limit, gap - 7.2);
+      if (gap > 0.2 && gap < 30) limit = Math.min(limit, gap - 7.2);
     }
     // and behind the player's car when it is in the lane ahead
     {
       const gap = (onZ ? (pz - a.t) : (px - a.t)) * a.dir;
       const lat = onZ ? Math.abs(px - (a.line + a.off)) : Math.abs(pz - (a.line + a.off));
-      if (gap > -9 && gap < 16 && lat < 2.6) limit = Math.min(limit, gap - 6.6);
+      if (gap > 0.2 && gap < 16 && lat < 2.6) limit = Math.min(limit, gap - 6.6);
     }
     // brake to stop at `limit`, cruise otherwise
     const vmax = Math.sqrt(Math.max(0, limit) * 11);       // ~5.5 m/s^2 of braking
@@ -1562,7 +1562,7 @@ const PEDS = (() => {
   const legG = new THREE.BoxGeometry(0.15, 0.46, 0.18);
   const legM = new THREE.MeshStandardMaterial({ color: 0x242a33, roughness: 0.9 });
   const legs = new THREE.InstancedMesh(legG, legM, N * 2);
-  const COLS = [0x2f4a6b, 0x6b2f3a, 0x3a3a3a, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xb0b0b0, 0x2b2b2b, 0xa8562f, 0x30506b];
+  const COLS = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f, 0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a];
   const c = new THREE.Color();
   for (let i = 0; i < N; i++) bodies.setColorAt(i, c.setHex(COLS[i % COLS.length]));
   if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
@@ -1573,14 +1573,18 @@ const PEDS = (() => {
   function respawn(pd, px, pz) {
     const onZ = rnd() < 0.5;
     const pitch = onZ ? CFG.blockX : CFG.blockZ;
-    const along = onZ ? pz : px;
-    const line = Math.round((along + (rnd() - 0.5) * 300) / pitch) * pitch;
+    const near = onZ ? px : pz;            // player's lateral coordinate on this axis
+    const alongP = onZ ? pz : px;
+    // most people walk the street the player is on, so the pavement is never empty
+    const sameStreet = rnd() < 0.62;
+    const line = sameStreet
+      ? Math.round(near / pitch) * pitch
+      : Math.round((near + (rnd() - 0.5) * 300) / pitch) * pitch;
     pd.onZ = onZ; pd.line = line; pd.side = rnd() < 0.5 ? 1 : -1;
     pd.dir = rnd() < 0.5 ? 1 : -1;
-    pd.wait = rnd() < 0.16;
+    pd.wait = rnd() < 0.14;
     pd.speed = pd.wait ? 0 : 0.85 + rnd() * 0.85;
-    const base = onZ ? pz : px;
-    pd.t = base + (rnd() - 0.5) * 150;
+    pd.t = alongP + (rnd() - 0.5) * (sameStreet ? 110 : 150);
     pd.phase = rnd() * 6.28;
   }
   for (let i = 0; i < N; i++) { const pd = {}; respawn(pd, 0, 0); peds.push(pd); }
@@ -1591,7 +1595,7 @@ const PEDS = (() => {
       for (let i = 0; i < N; i++) {
         const pd = peds[i];
         if (!pd.wait) pd.t += pd.dir * pd.speed * dt;
-        const off = pd.side * (HALF + 1.45);
+        const off = pd.side * (HALF + 0.85);
         const x = pd.onZ ? pd.line + off : pd.t;
         const z = pd.onZ ? pd.t : pd.line + off;
         const dx = x - px, dz = z - pz;

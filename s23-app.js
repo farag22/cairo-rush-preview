@@ -273,7 +273,9 @@ const SHOP_SIGNS = [
   ['#20242c', '#ffd9a8', 180, 330, 92, 48],
 ];
 const SHOP_NAMES = ['كافيه النيل', 'مخبز الأمل', 'صيدلية النور', 'بقالة السوق', 'مطعم الشرق', 'حلاق الأسمر',
-  'ورشة الحداد', 'عصير القصب', 'مكتبة المعرفة', 'فطاطري التحرير', 'بوتيك هدى', 'مخازن النور'];
+  'ورشة الحداد', 'عصير القصب', 'مكتبة المعرفة', 'فطاطري التحرير', 'بوتيك هدى', 'مخازن النور',
+  'جزارة البركة', 'كشري التوفيق', 'عطارة ابن سينا', 'مخبز الفجر', 'مطعم أبو طارق', 'حلويات الشام',
+  'سمكة السيد', 'بقالة الحاج علي', 'مكتبة الأندلس', 'ورشة الكهرباء', 'كافيه الليل', 'تموين الجيزة'];
 function shopTexture(i) {
   const [c, g] = cnv(512, 512);
   const sg = SHOP_SIGNS[i % SHOP_SIGNS.length];
@@ -477,7 +479,12 @@ function addAwning(cx, cz, w, d, rotY, outX, outZ, h) {
 
 function addRoofClutter(cx, cz, w, d, rotY, h) {
   const top = CURB_H + h + 0.24;
-  if (tanks.count < 900 && rnd() < 0.55) {
+  if (parapets.count < 400) {
+    vP.set(cx, top, cz); vS.set(w + 0.5, 1, d + 0.5);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+    parapets.setMatrixAt(parapets.count++, m4);
+  }
+  if (tanks.count < 900 && rnd() < 0.85) {
     const ox = (rnd() - 0.5) * (w * 0.4), oz = (rnd() - 0.5) * (d * 0.4);
     const rx = ox * Math.cos(rotY) + oz * Math.sin(rotY);
     const rz = -ox * Math.sin(rotY) + oz * Math.cos(rotY);
@@ -485,16 +492,47 @@ function addRoofClutter(cx, cz, w, d, rotY, h) {
     m4.compose(vP, q0, vS);
     tanks.setMatrixAt(tanks.count++, m4);
   }
-  if (bulkheads.count < 900 && rnd() < 0.5) {
-    vP.set(cx, top + 0.8, cz); vS.set(2.2, 1.6, 2.0);
+  if (bulkheads.count < 900 && rnd() < 0.8) {
+    vP.set(cx, top + 0.8, cz); vS.set(2.0 + rnd() * 1.1, 1.5 + rnd() * 0.5, 1.8 + rnd() * 0.9);
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
     bulkheads.setMatrixAt(bulkheads.count++, m4);
   }
+  // rooftop split units, pushed against the parapet
+  const nrac = 1 + (rnd() < 0.5 ? 1 : 0);
+  for (let k = 0; k < nrac && roofAC.count < 900; k++) {
+    const ox = (rnd() - 0.5) * (w * 0.6), oz = (rnd() - 0.5) * (d * 0.6);
+    const rx = ox * Math.cos(rotY) + oz * Math.sin(rotY);
+    const rz = -ox * Math.sin(rotY) + oz * Math.cos(rotY);
+    vP.set(cx + rx, top + 0.23, cz + rz);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), new THREE.Vector3(1.1, 1, 1));
+    roofAC.setMatrixAt(roofAC.count++, m4);
+  }
+  // laundry line strung across the roof with washing on it
+  if (rnd() < 0.55 && dryLines.count < 500) {
+    const ly = top + 1.9, half = Math.min(w, d) * 0.34;
+    vP.set(cx, ly, cz); vS.set(1, 1, 1);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+    dryLines.setMatrixAt(dryLines.count++, m4);
+    const ncl = 2 + ((rnd() * 4) | 0);
+    for (let k = 0; k < ncl && dryCloth.count < 1600; k++) {
+      const u = -half + (2 * half) * ((k + 0.5) / ncl) + (rnd() - 0.5) * 0.3;
+      const cxw = u * Math.cos(rotY), czw = -u * Math.sin(rotY);
+      vP.set(cx + cxw, ly - 0.42, cz + czw);
+      m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+      dryCloth.setMatrixAt(dryCloth.count, m4);
+      dryCloth.setColorAt(dryCloth.count, cTmp.setHex(colCloth()));
+      dryCloth.count++;
+    }
+  }
+}
+function colCloth() {
+  const c = [0xe8e4da, 0xc94f3a, 0x3b5f8a, 0xd9c26a, 0x6b8f5e, 0xb9b3c9, 0x2f2f35];
+  return c[(rnd() * c.length) | 0];
 }
 
 // ---------- kerbside props: bollards, planters, bins -----------------------
 const bollMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.55, metalness: 0.45 });
-const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.85, 8), bollMat, 4000);
+const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.85, 6), bollMat, 2600);
 bollards.castShadow = false; bollards.count = 0; world.add(bollards);   // 4k tiny posts: shadow pass cost with no visible gain
 const planterMat = new THREE.MeshStandardMaterial({ color: 0x8d8377, roughness: 0.95 });
 const planters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), planterMat, 900);
@@ -511,7 +549,7 @@ function addKerbProps(cx, cz, e) {
     const inZ = e.axis === 'x' ? cz + t : cz + e.sign * (edge - 0.55);
     if (Math.hypot(inX, inZ) > CFG.radius) continue;
     const r = rnd();
-    if (r < 0.55 && bollards.count < 4000) {
+    if (r < 0.34 && bollards.count < 2600) {
       vP.set(inX, CURB_H + 0.42, inZ); vS.set(1, 1, 1); m4.compose(vP, q0, vS);
       bollards.setMatrixAt(bollards.count++, m4);
     } else if (r > 0.88 && planters.count < 900) {
@@ -601,7 +639,8 @@ function shopGlowTexture(i) {
   g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], sg[2] + sg[3] / 2, 150 + sg[4] / 2 + 2);
   return c;
 }
-const shopMats = SHOP_SIGNS.map((_, i) => {
+const SHOP_N = 24;
+const shopMats = Array.from({ length: SHOP_N }, (_, i) => {
   const t = tex(shopTexture(i));
   const m = worldMapped(new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.05 }), 6.0, 3.4);
   // shop signs light up at night: the board texture glows in its own colours
@@ -664,6 +703,15 @@ const balconies = mkDetail(detailGeo.balcony, 1500);
 const shades = mkDetail(detailGeo.shade, 1400);
 const acUnits = mkDetail(detailGeo.ac, 1600);
 const dishes = mkDetail(detailGeo.dish, 500);
+const parapets = mkDetail(partsGeo([
+  [0, 0.28, 0.5, 1.0, 0.56, 0.10],
+  [0, 0.28, -0.5, 1.0, 0.56, 0.10],
+  [0.5, 0.28, 0, 0.10, 0.56, 1.0],
+  [-0.5, 0.28, 0, 0.10, 0.56, 1.0],
+]), 400);
+const roofAC = mkDetail(detailGeo.ac, 900);
+const dryLines = mkDetail(partsGeo([[0, 0, 0, 5.2, 0.035, 0.035]]), 500);
+const dryCloth = mkDetail(partsGeo([[0, 0, 0, 0.62, 0.80, 0.02]]), 1600);
 
 const colliders = [];   // AABB list for the car
 
@@ -2062,6 +2110,7 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateCar(dt);
+  lodUpdate(dt, car.pos.x, car.pos.z);
   updateTraffic(dt);
   TL.update(dt);
   PEDS.update(dt, car.pos.x, car.pos.z);
@@ -2264,7 +2313,55 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, aiBodies, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads };
+// ---------- distance LOD: static instanced meshes keep only what is near ----------
+// The chase camera never sees past the fog (70 m), so instances beyond LOD_R are
+// dropped every LOD_STEP seconds. Matrices and instance colours are compacted
+// together, from a pristine copy, so nothing drifts.
+const LOD_R = 145, LOD_STEP = 0.45;
+const LOD = [];
+function lodReg(mesh, r) {
+  if (!mesh || !mesh.isInstancedMesh || !mesh.count) return;
+  const n = mesh.count;
+  LOD.push({
+    m: mesh, n, r2: (r || LOD_R) * (r || LOD_R),
+    src: Float32Array.from(mesh.instanceMatrix.array.subarray(0, n * 16)),
+    col: mesh.instanceColor ? Float32Array.from(mesh.instanceColor.array.subarray(0, n * 3)) : null,
+  });
+}
+[platforms, tanks, bulkheads, parapets, roofAC, dryLines, dryCloth, bollards, planters,
+ leaves, bShadow, roofs, balconies, shades, acUnits, dishes, bins, carts, kiosks,
+ lamps, arms, heads, parkBodies, parkCabins, parkWheels].forEach((m) => lodReg(m));
+awnings.forEach((m) => lodReg(m));
+upper.forEach((arr) => arr.forEach((m) => lodReg(m)));
+lower.forEach((m) => lodReg(m));
+fronts.forEach((m) => lodReg(m));
+
+let lodAcc = 0;
+function lodUpdate(dt, x, z) {
+  lodAcc += dt;
+  if (lodAcc < LOD_STEP) return;
+  lodAcc = 0;
+  for (let e = 0; e < LOD.length; e++) {
+    const m = LOD[e].m, src = LOD[e].src, r2 = LOD[e].r2;
+    const out = m.instanceMatrix.array;
+    const oc = e.col && m.instanceColor ? m.instanceColor.array : null;
+    const col = LOD[e].col;
+    let k = 0;
+    for (let i = 0; i < LOD[e].n; i++) {
+      const dx = src[i * 16 + 12] - x, dz = src[i * 16 + 14] - z;
+      if (dx * dx + dz * dz > r2) continue;
+      out.set(src.subarray(i * 16, i * 16 + 16), k * 16);
+      if (oc && col) { oc[k * 3] = col[i * 3]; oc[k * 3 + 1] = col[i * 3 + 1]; oc[k * 3 + 2] = col[i * 3 + 2]; }
+      k++;
+    }
+    m.count = k;
+    m.instanceMatrix.needsUpdate = true;
+    if (oc) m.instanceColor.needsUpdate = true;
+    if (m.computeBoundingSphere) m.computeBoundingSphere();
+  }
+}
+
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, aiBodies, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads, lodUpdate, LOD };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

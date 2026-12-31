@@ -699,9 +699,6 @@ const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
-  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.055), paintMat);
-  bPillar.position.set(sx * 0.715, 1.19, -0.12);
-  bodyGroup.add(bPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles

@@ -13,8 +13,8 @@ const CFG = {
   blockX: 84,
   blockZ: 68,
   radius: 520,
-  fogNear: 90,
-  fogFar: 470,
+  fogNear: 70,
+  fogFar: 430,
 };
 
 const STREET = CFG.street;
@@ -47,7 +47,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const SKY_TOP = new THREE.Color(0x2a5f9e);
 const SKY_BOT = new THREE.Color(0xe8b98a);
-scene.fog = new THREE.Fog(0xcbb7a4, CFG.fogNear, CFG.fogFar);
+scene.fog = new THREE.Fog(0xdcc0a4, CFG.fogNear, CFG.fogFar);
 const skyGeo = new THREE.SphereGeometry(800, 24, 16);
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
@@ -414,10 +414,12 @@ for (const b of blockList) {
   ];
   for (const e of edges) {
     const along = e.axis === 'x' ? blockD : blockW;
-    const span = along - CFG.sidewalk * 2 - 2;
+    const span = along - CFG.sidewalk * 2;     // facade run stays behind the pavement
     let t = -span / 2;
-    while (t < span / 2 - 3) {
-      const w = 8 + rnd() * 9;                 // facade width along the street
+    while (t < span / 2 - 4) {
+      let w = 8 + rnd() * 9;                   // facade width along the street
+      if (t + w > span / 2) w = span / 2 - t;  // last unit is trimmed to the block edge
+      if (w < 4.5) break;
       const d = 9 + rnd() * 8;                 // depth into the block
       const h = 11 + rnd() * 15;               // 4-8 floors
       const centre = t + w / 2;
@@ -433,7 +435,7 @@ for (const b of blockList) {
       }
       const oX = e.axis === 'x' ? e.sign : 0, oZ = e.axis === 'z' ? e.sign : 0;
       if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * 6), rotY, oX, oZ);
-      t += w + 1.2 + rnd() * 2.2;
+      t += w + 0.9 + rnd() * 1.7;
     }
   }
 }
@@ -471,24 +473,97 @@ lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
 // ---------- car ------------------------------------------------------------
 const carRoot = new THREE.Group();
 scene.add(carRoot);
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc41f3a, roughness: 0.34, metalness: 0.35, envMapIntensity: 0.7 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x141c26, roughness: 0.12, metalness: 0.8, envMapIntensity: 0.9 });
-const tyreMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.3, metalness: 0.9 });
 
-const carBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 4.4), bodyMat);
-carBody.position.y = 0.72; carBody.castShadow = true;
-const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.62, 2.2), glassMat);
-cabin.position.set(0, 1.32, -0.12); cabin.castShadow = true;
-carRoot.add(carBody, cabin);
+const paintMat = new THREE.MeshStandardMaterial({ color: 0xb3202f, roughness: 0.30, metalness: 0.42, envMapIntensity: 0.85 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x10171f, roughness: 0.08, metalness: 0.55, envMapIntensity: 1.0 });
+const tyreMat  = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95, metalness: 0.0 });
+const rimMat   = new THREE.MeshStandardMaterial({ color: 0xc3c8ce, roughness: 0.28, metalness: 0.95, envMapIntensity: 1.0 });
+const trimMat  = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.62, metalness: 0.25 });
+const lampMatF = new THREE.MeshStandardMaterial({ color: 0xf3f1e6, roughness: 0.22, metalness: 0.1, emissive: 0xfff2cc, emissiveIntensity: 0.35 });
+const lampMatR = new THREE.MeshStandardMaterial({ color: 0x8e1116, roughness: 0.28, metalness: 0.1, emissive: 0xd21520, emissiveIntensity: 0.5 });
+
+const bodyGroup = new THREE.Group();
+carRoot.add(bodyGroup);
+
+// side silhouette (x = length, y = height), extruded across the width
+function extrudeProfile(pts, width, bevel) {
+  const sh = new THREE.Shape();
+  sh.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, {
+    depth: width, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4,
+  });
+  g.translate(0, 0, -width / 2);
+  g.rotateY(-Math.PI / 2);       // length along +Z, width along X
+  g.computeVertexNormals();
+  return g;
+}
+
+const LOWER = [
+  [2.16, 0.30], [2.19, 0.58], [2.10, 0.80], [1.52, 0.90], [0.34, 0.96],
+  [-1.10, 0.96], [-1.96, 0.92], [-2.15, 0.80], [-2.18, 0.58], [-2.11, 0.30],
+  [-1.55, 0.22], [1.55, 0.22],
+];
+const body = new THREE.Mesh(extrudeProfile(LOWER, 1.80, 0.035), paintMat);
+body.castShadow = true; body.receiveShadow = true;
+bodyGroup.add(body);
+
+const CABIN = [
+  [0.62, 0.93], [0.12, 1.32], [-0.52, 1.35], [-1.02, 0.98], [-1.34, 0.93],
+];
+const cabin = new THREE.Mesh(extrudeProfile(CABIN, 1.62, 0.02), glassMat);
+cabin.castShadow = true;
+bodyGroup.add(cabin);
+
+// roof skin + pillars so the greenhouse reads as body-coloured frame
+const roof = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.075, 0.92), paintMat);
+roof.position.set(0, 1.355, -0.20); roof.castShadow = true;
+bodyGroup.add(roof);
+for (const sx of [-1, 1]) {
+  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.12), paintMat);
+  aPillar.position.set(sx * 0.79, 1.10, 0.42); aPillar.rotation.x = -0.62;
+  const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.13), paintMat);
+  cPillar.position.set(sx * 0.79, 1.12, -0.62); cPillar.rotation.x = 0.42;
+  bodyGroup.add(aPillar, cPillar);
+}
+
+// bumpers, grille, lamps, mirrors, plate
+const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.22, 0.14), trimMat);
+frontBumper.position.set(0, 0.42, 2.14);
+const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.22, 0.14), trimMat);
+rearBumper.position.set(0, 0.42, -2.14);
+const grille = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.16, 0.08), trimMat);
+grille.position.set(0, 0.68, 2.15);
+bodyGroup.add(frontBumper, rearBumper, grille);
+
+for (const sx of [-1, 1]) {
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.15, 0.09), lampMatF);
+  hl.position.set(sx * 0.60, 0.74, 2.13);
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), lampMatR);
+  tl.position.set(sx * 0.62, 0.76, -2.15);
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.09, 0.11), trimMat);
+  mirror.position.set(sx * 0.93, 0.99, 0.50);
+  bodyGroup.add(hl, tl, mirror);
+}
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
+plate.position.set(0, 0.52, -2.20);
+bodyGroup.add(plate);
+
+// wheels
 const wheels = [];
-for (const [wx, wz] of [[-0.92, 1.45], [0.92, 1.45], [-0.92, -1.45], [0.92, -1.45]]) {
-  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16), tyreMat);
-  w.rotation.z = Math.PI / 2; w.position.set(wx, 0.34, wz); w.castShadow = true;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 12), rimMat);
-  rim.rotation.z = Math.PI / 2; w.add(rim);
+const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.26, 20);
+const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.275, 12);
+for (const [wx, wz] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.36], [0.86, -1.36]]) {
+  const w = new THREE.Mesh(wheelGeo, tyreMat);
+  w.rotation.z = Math.PI / 2; w.position.set(wx, 0.35, wz); w.castShadow = true;
+  const rim = new THREE.Mesh(rimGeo, rimMat);
+  rim.rotation.z = Math.PI / 2;
+  w.add(rim);
   carRoot.add(w); wheels.push(w);
 }
+
+const carBody = bodyGroup;
 
 const car = {
   pos: new THREE.Vector3(0, 0, 0),

@@ -58,10 +58,10 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd9a8, 2.1);
 sun.position.set(-90, 120, 60);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 400;
-const SH = 70;
+const SH = 55;
 sun.shadow.camera.left = -SH; sun.shadow.camera.right = SH;
 sun.shadow.camera.top = SH; sun.shadow.camera.bottom = -SH;
 sun.shadow.bias = -0.0006;
@@ -339,7 +339,8 @@ const lower = shopMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
 });
-const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), roofMat, CAP * 2);
+const ROOFCAP = CAP * 4;
+const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), roofMat, ROOFCAP);
 roofs.castShadow = true; roofs.count = 0; world.add(roofs);
 
 const colliders = [];   // AABB list for the car
@@ -360,7 +361,7 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY) {
   m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
   u.setMatrixAt(u.count++, m4);
   // roof slab + parapet
-  if (roofs.count + 2 <= roofs.count + 2) {
+  if (roofs.count < ROOFCAP) {
     vP.set(cx, groundY + h + 0.12, cz); vS.set(w + 0.5, 0.24, d + 0.5);
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
     roofs.setMatrixAt(roofs.count++, m4);

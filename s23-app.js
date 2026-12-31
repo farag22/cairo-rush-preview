@@ -990,7 +990,7 @@ function updateHeadlights() {
 }
 
 // ---------- moving traffic ----------
-const AI_MAX = 24;
+const AI_MAX = 40;
 const aiBodies = new THREE.InstancedMesh(cheapBodyGeo, cheapPaint, AI_MAX);
 const aiCabins = new THREE.InstancedMesh(cheapCabinGeo, glassMat, AI_MAX);
 aiBodies.castShadow = true; aiCabins.castShadow = true;
@@ -1011,12 +1011,13 @@ function aiRespawn(a, px, pz) {
   a.line = line;
   a.dir = rnd() < 0.5 ? 1 : -1;
   a.off = (onZ ? -a.dir : a.dir) * 1.65;
-  a.speed = 9 + rnd() * 8;
+  a.speed = 8 + rnd() * 9;
+  a.v = a.speed;
   const base = onZ ? pz : px;
-  a.t = base + a.dir * (60 + rnd() * 120);
+  a.t = base + a.dir * (28 + rnd() * 130);
 }
 for (let i = 0; i < AI_MAX; i++) {
-  const a = { axis: 'z', line: 0, dir: 1, off: -1.65, speed: 11, t: 0 };
+  const a = { axis: 'z', line: 0, dir: 1, off: -1.65, speed: 11, v: 11, t: 0 };
   aiRespawn(a, 0, 0);
   aiCars.push(a);
   aiBodies.setColorAt(i, parkCol.setHex(PARK_COLS[i % PARK_COLS.length]));
@@ -1027,25 +1028,44 @@ const aiV = new THREE.Vector3();
 const aiS = new THREE.Vector3(1, 1, 1);
 function updateTraffic(dt) {
   const px = car.pos.x, pz = car.pos.z;
+  const st = TL.state();
   for (let i = 0; i < aiCars.length; i++) {
     const a = aiCars[i];
-    // stop at a red / late-yellow light on its own axis
-    const onZ0 = a.axis === 'z';
-    const light = onZ0 ? TL.state().z : TL.state().x;
-    const cur = onZ0 ? a.t : a.t;
-    const pitch = onZ0 ? CFG.blockZ : CFG.blockX;
+    const onZ = a.axis === 'z';
+    const pitch = onZ ? CFG.blockZ : CFG.blockX;
+    const cur = a.t;
+    // stop line of the next intersection ahead
     const nextLine = a.dir > 0
       ? Math.ceil((cur + 0.001) / pitch) * pitch
       : Math.floor((cur - 0.001) / pitch) * pitch;
-    const dist = (nextLine - cur) * a.dir;
-    const mustStop = (light === 'r' || (light === 'y' && dist < 9)) && dist > 0.5 && dist < 4.6;
-    if (!mustStop) a.t += a.dir * a.speed * dt;
-    const onZ = a.axis === 'z';
+    const dLine = (nextLine - cur) * a.dir;
+    let limit = 400;
+    const light = onZ ? st.z : st.x;
+    if ((light === 'r' || (light === 'y' && dLine < 16)) && dLine > 0.1) limit = Math.max(0, dLine - 1.4);
+    // queue: hold behind the nearest car ahead in the same lane
+    for (let j = 0; j < aiCars.length; j++) {
+      if (j === i) continue;
+      const b = aiCars[j];
+      if (b.axis !== a.axis || b.line !== a.line || b.dir !== a.dir) continue;
+      const gap = (b.t - a.t) * a.dir;
+      if (gap > -9 && gap < 30) limit = Math.min(limit, gap - 7.2);
+    }
+    // and behind the player's car when it is in the lane ahead
+    {
+      const gap = (onZ ? (pz - a.t) : (px - a.t)) * a.dir;
+      const lat = onZ ? Math.abs(px - (a.line + a.off)) : Math.abs(pz - (a.line + a.off));
+      if (gap > -9 && gap < 16 && lat < 2.6) limit = Math.min(limit, gap - 6.6);
+    }
+    // brake to stop at `limit`, cruise otherwise
+    const vmax = Math.sqrt(Math.max(0, limit) * 11);       // ~5.5 m/s^2 of braking
+    const target = Math.min(a.speed, vmax);
+    a.v += Math.max(-12 * dt, Math.min(3.4 * dt, target - a.v));
+    if (a.v < 0) a.v = 0;
+    a.t += a.dir * a.v * dt;
     const cx = onZ ? a.line + a.off : a.t;
     const cz = onZ ? a.t : a.line + a.off;
     const dx = cx - px, dz = cz - pz;
-    if (dx * dx + dz * dz > 420 * 420) aiRespawn(a, px, pz);
-    if (dx * dx + dz * dz < 36) a.t -= a.dir * a.speed * dt;
+    if (dx * dx + dz * dz > 210 * 210) aiRespawn(a, px, pz);
     const x2 = onZ ? a.line + a.off : a.t, z2 = onZ ? a.t : a.line + a.off;
     const rotY = onZ ? (a.dir > 0 ? 0 : Math.PI) : (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     aiQ.setFromAxisAngle(yAxis, rotY);
@@ -1053,7 +1073,6 @@ function updateTraffic(dt) {
     m4.compose(aiV, aiQ, aiS);
     aiBodies.setMatrixAt(i, m4);
     aiCabins.setMatrixAt(i, m4);
-    // headlights sit just ahead of the nose, one each side
     const fwdX = Math.sin(rotY), fwdZ = Math.cos(rotY);
     for (let k = 0; k < 2; k++) {
       const side = k === 0 ? -0.62 : 0.62;
@@ -1533,51 +1552,70 @@ const TL = (() => {
 
 // ---------- pedestrians on the sidewalks (2 instanced meshes)
 const PEDS = (() => {
-  const N = 70;
-  const bodyG = new THREE.BoxGeometry(0.34, 1.02, 0.26);
+  const N = 150;
+  const bodyG = new THREE.BoxGeometry(0.36, 0.76, 0.28);
   const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const bodies = new THREE.InstancedMesh(bodyG, bodyM, N);
-  const headG = new THREE.SphereGeometry(0.135, 8, 6);
+  const headG = new THREE.SphereGeometry(0.132, 8, 6);
   const headM = new THREE.MeshStandardMaterial({ color: 0xc99a72, roughness: 0.9 });
   const heads = new THREE.InstancedMesh(headG, headM, N);
-  const COLS = [0x2f4a6b, 0x6b2f3a, 0x3a3a3a, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xb0b0b0, 0x2b2b2b];
+  const legG = new THREE.BoxGeometry(0.15, 0.46, 0.18);
+  const legM = new THREE.MeshStandardMaterial({ color: 0x242a33, roughness: 0.9 });
+  const legs = new THREE.InstancedMesh(legG, legM, N * 2);
+  const COLS = [0x2f4a6b, 0x6b2f3a, 0x3a3a3a, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xb0b0b0, 0x2b2b2b, 0xa8562f, 0x30506b];
   const c = new THREE.Color();
   for (let i = 0; i < N; i++) bodies.setColorAt(i, c.setHex(COLS[i % COLS.length]));
   if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
   const peds = [];
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
-  const yA = new THREE.Vector3(0, 1, 0);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), ql = new THREE.Quaternion();
+  const v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  const yA = new THREE.Vector3(0, 1, 0), xA = new THREE.Vector3(1, 0, 0);
   function respawn(pd, px, pz) {
     const onZ = rnd() < 0.5;
     const pitch = onZ ? CFG.blockX : CFG.blockZ;
-    const line = Math.round((onZ ? px : pz) / pitch) * pitch;
+    const along = onZ ? pz : px;
+    const line = Math.round((along + (rnd() - 0.5) * 300) / pitch) * pitch;
     pd.onZ = onZ; pd.line = line; pd.side = rnd() < 0.5 ? 1 : -1;
     pd.dir = rnd() < 0.5 ? 1 : -1;
-    pd.speed = 1.0 + rnd() * 0.7;
-    pd.t = (onZ ? pz : px) + pd.dir * (12 + rnd() * 90);
+    pd.wait = rnd() < 0.16;
+    pd.speed = pd.wait ? 0 : 0.85 + rnd() * 0.85;
+    const base = onZ ? pz : px;
+    pd.t = base + (rnd() - 0.5) * 150;
     pd.phase = rnd() * 6.28;
   }
   for (let i = 0; i < N; i++) { const pd = {}; respawn(pd, 0, 0); peds.push(pd); }
-  scene.add(bodies, heads);
+  scene.add(bodies, heads, legs);
   return {
     peds,
     update(dt, px, pz) {
       for (let i = 0; i < N; i++) {
         const pd = peds[i];
-        pd.t += pd.dir * pd.speed * dt;
-        const off = pd.side * (HALF + 1.5);
+        if (!pd.wait) pd.t += pd.dir * pd.speed * dt;
+        const off = pd.side * (HALF + 1.45);
         const x = pd.onZ ? pd.line + off : pd.t;
         const z = pd.onZ ? pd.t : pd.line + off;
         const dx = x - px, dz = z - pz;
-        if (dx * dx + dz * dz > 230 * 230) respawn(pd, px, pz);
-        const bob = Math.abs(Math.sin((pd.t * 3.2) + pd.phase)) * 0.035;
-        const rotY = pd.onZ ? (pd.dir > 0 ? 0 : Math.PI) : (pd.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+        if (dx * dx + dz * dz > 190 * 190) { respawn(pd, px, pz); continue; }
+        const bob = pd.wait ? 0 : Math.abs(Math.sin((pd.t * 3.4) + pd.phase)) * 0.03;
+        const rotY = pd.wait
+          ? (pd.onZ ? (pd.side > 0 ? -Math.PI / 2 : Math.PI / 2) : (pd.side > 0 ? Math.PI : 0))
+          : (pd.onZ ? (pd.dir > 0 ? 0 : Math.PI) : (pd.dir > 0 ? Math.PI / 2 : -Math.PI / 2));
         q.setFromAxisAngle(yA, rotY);
-        v.set(x, CURB_H + 0.53 + bob, z); m.compose(v, q, sc); bodies.setMatrixAt(i, m);
-        v.set(x, CURB_H + 1.17 + bob, z); m.compose(v, q, sc); heads.setMatrixAt(i, m);
+        v.set(x, CURB_H + 1.23 + bob, z); m.compose(v, q, sc); bodies.setMatrixAt(i, m);
+        v.set(x, CURB_H + 1.73 + bob, z); m.compose(v, q, sc); heads.setMatrixAt(i, m);
+        const swing = pd.wait ? 0 : Math.sin((pd.t * 3.4) + pd.phase) * 0.42;
+        for (let k = 0; k < 2; k++) {
+          const side = k ? 0.095 : -0.095;
+          qs.setFromAxisAngle(xA, k ? swing : -swing);
+          ql.copy(q).multiply(qs);
+          v.set(x + Math.cos(rotY) * side, CURB_H + 0.62 + bob, z - Math.sin(rotY) * side);
+          m.compose(v, ql, sc);
+          legs.setMatrixAt(i * 2 + k, m);
+        }
       }
       bodies.instanceMatrix.needsUpdate = true;
       heads.instanceMatrix.needsUpdate = true;
+      legs.instanceMatrix.needsUpdate = true;
     },
   };
 })();
@@ -1814,7 +1852,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, aiBodies, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

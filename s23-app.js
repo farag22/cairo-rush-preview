@@ -759,16 +759,16 @@ function rimTexture() {
   const [c, g] = cnv(128, 128);
   g.fillStyle = '#141619'; g.fillRect(0, 0, 128, 128);
   g.translate(64, 64);
-  g.fillStyle = '#e6eaee';
-  for (let i = 0; i < 5; i++) { g.rotate((Math.PI * 2) / 5); g.fillRect(-11, 8, 22, 50); }
-  g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fillStyle = '#f2f5f8'; g.fill();
+  g.fillStyle = '#8d959d';
+  for (let i = 0; i < 5; i++) { g.rotate((Math.PI * 2) / 5); g.fillRect(-9, 9, 18, 46); }
+  g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fillStyle = '#a8b0b8'; g.fill();
   g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#2b2f33'; g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20).rotateZ(Math.PI / 2);
 const rimGeo = new THREE.CylinderGeometry(0.225, 0.225, 0.242, 18).rotateZ(Math.PI / 2);
 const faceGeo = new THREE.CircleGeometry(0.225, 18);
-const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.55, metalness: 0.15, emissive: 0x1a1c1f, emissiveIntensity: 0.35 });
+const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.5, metalness: 0.35, emissive: 0x0b0c0d, emissiveIntensity: 0.2 });
 for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
   w.position.set(wx, 0.345, wz); w.castShadow = true;
@@ -778,7 +778,7 @@ for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.3
   face.rotation.y = (wx > 0 ? 1 : -1) * Math.PI / 2;
   w.add(rim, face);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.395, 0.05, 6, 14, Math.PI), trimMat);
-  lip.position.set((wx > 0 ? 1 : -1) * 0.745, 0.345, wz);
+  lip.position.set((wx > 0 ? 1 : -1) * 0.935, 0.345, wz);
   lip.rotation.y = Math.PI / 2;
   carRoot.add(lip);
   carRoot.add(w); wheels.push(w);

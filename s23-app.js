@@ -966,7 +966,7 @@ for (const sx of [-0.62, 0.62]) {
 }
 function updateHeadlights() {
   const n = Math.min(1, Math.max(0, (1 - DAYNIGHT.f) * 2.2));
-  for (const sl of headLights) sl.intensity = 7.2 * n;
+  for (const sl of headLights) sl.intensity = 250 * n;   // three.js physical units (candela)
 }
 
 // ---------- moving traffic ----------

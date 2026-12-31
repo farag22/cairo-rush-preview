@@ -1191,12 +1191,65 @@ const TL = (() => {
   };
 })();
 
+
+// ---------- pedestrians on the sidewalks (2 instanced meshes)
+const PEDS = (() => {
+  const N = 70;
+  const bodyG = new THREE.BoxGeometry(0.34, 1.02, 0.26);
+  const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  const bodies = new THREE.InstancedMesh(bodyG, bodyM, N);
+  const headG = new THREE.SphereGeometry(0.135, 8, 6);
+  const headM = new THREE.MeshStandardMaterial({ color: 0xc99a72, roughness: 0.9 });
+  const heads = new THREE.InstancedMesh(headG, headM, N);
+  const COLS = [0x2f4a6b, 0x6b2f3a, 0x3a3a3a, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xb0b0b0, 0x2b2b2b];
+  const c = new THREE.Color();
+  for (let i = 0; i < N; i++) bodies.setColorAt(i, c.setHex(COLS[i % COLS.length]));
+  if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+  const peds = [];
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  const yA = new THREE.Vector3(0, 1, 0);
+  function respawn(pd, px, pz) {
+    const onZ = rnd() < 0.5;
+    const pitch = onZ ? CFG.blockX : CFG.blockZ;
+    const line = Math.round((onZ ? px : pz) / pitch) * pitch;
+    pd.onZ = onZ; pd.line = line; pd.side = rnd() < 0.5 ? 1 : -1;
+    pd.dir = rnd() < 0.5 ? 1 : -1;
+    pd.speed = 1.0 + rnd() * 0.7;
+    pd.t = (onZ ? pz : px) + pd.dir * (12 + rnd() * 90);
+    pd.phase = rnd() * 6.28;
+  }
+  for (let i = 0; i < N; i++) { const pd = {}; respawn(pd, 0, 0); peds.push(pd); }
+  scene.add(bodies, heads);
+  return {
+    peds,
+    update(dt, px, pz) {
+      for (let i = 0; i < N; i++) {
+        const pd = peds[i];
+        pd.t += pd.dir * pd.speed * dt;
+        const off = pd.side * (HALF + 1.5);
+        const x = pd.onZ ? pd.line + off : pd.t;
+        const z = pd.onZ ? pd.t : pd.line + off;
+        const dx = x - px, dz = z - pz;
+        if (dx * dx + dz * dz > 230 * 230) respawn(pd, px, pz);
+        const bob = Math.abs(Math.sin((pd.t * 3.2) + pd.phase)) * 0.035;
+        const rotY = pd.onZ ? (pd.dir > 0 ? 0 : Math.PI) : (pd.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+        q.setFromAxisAngle(yA, rotY);
+        v.set(x, CURB_H + 0.53 + bob, z); m.compose(v, q, sc); bodies.setMatrixAt(i, m);
+        v.set(x, CURB_H + 1.17 + bob, z); m.compose(v, q, sc); heads.setMatrixAt(i, m);
+      }
+      bodies.instanceMatrix.needsUpdate = true;
+      heads.instanceMatrix.needsUpdate = true;
+    },
+  };
+})();
+
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateCar(dt);
   updateTraffic(dt);
   TL.update(dt);
+  PEDS.update(dt, car.pos.x, car.pos.z);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }
@@ -1295,7 +1348,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

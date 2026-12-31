@@ -704,10 +704,7 @@ for (const sx of [-1, 1]) {
   const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.06), paintMat);
   bPillar.position.set(sx * 0.783, 1.18, -0.12);
   bPillar.rotation.x = -0.10;
-  const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.16), paintMat);
-  cPillar.position.set(sx * 0.735, 1.20, -1.26);
-  cPillar.rotation.x = 0.30;
-  bodyGroup.add(bPillar, cPillar);
+  bodyGroup.add(bPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles
@@ -768,14 +765,14 @@ function rimTexture() {
   g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#2b2f33'; g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20);
-const rimGeo = new THREE.CylinderGeometry(0.225, 0.225, 0.24, 18);
+const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20).rotateZ(Math.PI / 2);
+const rimGeo = new THREE.CylinderGeometry(0.225, 0.225, 0.242, 18).rotateZ(Math.PI / 2);
 const faceGeo = new THREE.CircleGeometry(0.225, 18);
 const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.55, metalness: 0.15, emissive: 0x1a1c1f, emissiveIntensity: 0.35 });
 for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
-  w.rotation.z = Math.PI / 2; w.position.set(wx, 0.345, wz); w.castShadow = true;
-  const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.z = Math.PI / 2;
+  w.position.set(wx, 0.345, wz); w.castShadow = true;
+  const rim = new THREE.Mesh(rimGeo, rimMat);
   const face = new THREE.Mesh(faceGeo, faceMat);
   face.position.x = (wx > 0 ? 1 : -1) * 0.125;
   face.rotation.y = (wx > 0 ? 1 : -1) * Math.PI / 2;

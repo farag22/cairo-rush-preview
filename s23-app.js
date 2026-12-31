@@ -2350,8 +2350,11 @@ async function upgradeAssets() {
     const img = walls[i % walls.length];
     if (!img) continue;
     const [c, g] = cnv(512, 512);
+    // the photo walls carry a green/blue cast: pull the colour out, keep the grain
+    g.filter = 'saturate(0.35) brightness(1.04)';
     g.drawImage(img, 0, 0, 512, 512);
-    g.globalAlpha = 0.35; g.fillStyle = baseCols[i]; g.fillRect(0, 0, 512, 512); g.globalAlpha = 1;
+    g.filter = 'none';
+    g.globalAlpha = 0.55; g.fillStyle = baseCols[i]; g.fillRect(0, 0, 512, 512); g.globalAlpha = 1;
     paintWindows(g);
     const t = tex(c);
     facadeMats[i].map = t;

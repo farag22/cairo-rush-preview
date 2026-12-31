@@ -245,7 +245,7 @@ const blockD = CFG.blockZ - STREET;
 const nBX = Math.ceil(CFG.radius / CFG.blockX);
 const nBZ = Math.ceil(CFG.radius / CFG.blockZ);
 
-const platformGeo = new THREE.BoxGeometry(blockW, CURB_H, blockD);
+const platformGeo = new THREE.BoxGeometry(1, CURB_H, 1);
 const platforms = new THREE.InstancedMesh(platformGeo, paveMat, (nBX * 2 + 1) * (nBZ * 2 + 1) * 2);
 platforms.receiveShadow = true; platforms.castShadow = false;
 platforms.count = 0;

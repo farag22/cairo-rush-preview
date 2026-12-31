@@ -246,10 +246,13 @@ function worldMapped(mat, tileX, tileY) {
        #endif
        #ifdef USE_ROUGHNESSMAP
          vRoughnessMapUv = wuv;
+       #endif
+       #ifdef USE_EMISSIVEMAP
+         vEmissiveMapUv = wuv;
        #endif`
     );
   };
-  mat.customProgramCacheKey = () => `wm${tileX}_${tileY}`;
+  mat.customProgramCacheKey = () => `wm${tileX}_${tileY}_e`;
   return mat;
 }
 
@@ -453,11 +456,22 @@ const facadeMats = FACADE_COLS.map((col) => {
   const t = tex(facadeTexture(col));
   return worldMapped(new THREE.MeshStandardMaterial({ map: t, roughness: 0.94, metalness: 0.0 }), 3.6, 3.2);
 });
+function shopGlowTexture(i) {
+  const [c, g] = cnv(512, 512);
+  const [bg, fg] = SHOP_SIGNS[i % SHOP_SIGNS.length];
+  g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+  // only the sign board lights up, in the shop's own colours
+  g.fillStyle = bg; g.fillRect(0, 150, 512, 100);
+  g.fillStyle = fg; g.font = 'bold 58px system-ui, "Segoe UI", Tahoma, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], 256, 202);
+  return c;
+}
 const shopMats = SHOP_SIGNS.map((_, i) => {
   const t = tex(shopTexture(i));
   const m = worldMapped(new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.05 }), 6.0, 3.4);
-  // shop signs light up at night: the sign texture doubles as its own emissive map
-  m.emissiveMap = t; m.emissive.setHex(0xffd6a0); m.emissiveIntensity = 0;
+  // shop signs light up at night: the board texture glows in its own colours
+  m.emissiveMap = tex(shopGlowTexture(i)); m.emissive.setHex(0xffffff); m.emissiveIntensity = 0;
   return m;
 });
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a8377, roughness: 0.95 });
@@ -620,7 +634,7 @@ const LAMPS = (() => {
     headMat.opacity = n;
     haloMat.opacity = n * 0.85;
     nightFill.intensity = 0.42 * n;
-    for (let i = 0; i < shopMats.length; i++) shopMats[i].emissiveIntensity = n * 0.62;
+    for (let i = 0; i < shopMats.length; i++) shopMats[i].emissiveIntensity = n * 0.85;
     return n;
   } };
   return api;
@@ -982,6 +996,11 @@ aiBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 aiCabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 aiBodies.frustumCulled = false; aiCabins.frustumCulled = false;
 world.add(aiBodies, aiCabins);
+// AI headlights: two additive quads per car, one draw call for all of them
+const aiLampMat = new THREE.MeshBasicMaterial({ color: 0xfff2cf, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const aiLamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.44, 0.26), aiLampMat, AI_MAX * 2);
+aiLamps.frustumCulled = false; world.add(aiLamps);
+
 const aiCars = [];
 function aiRespawn(a, px, pz) {
   const onZ = rnd() < 0.5;
@@ -1032,9 +1051,19 @@ function updateTraffic(dt) {
     m4.compose(aiV, aiQ, aiS);
     aiBodies.setMatrixAt(i, m4);
     aiCabins.setMatrixAt(i, m4);
+    // headlights sit just ahead of the nose, one each side
+    const fwdX = Math.sin(rotY), fwdZ = Math.cos(rotY);
+    for (let k = 0; k < 2; k++) {
+      const side = k === 0 ? -0.62 : 0.62;
+      aiV.set(x2 + fwdX * 2.06 + Math.cos(rotY) * side, 0.72, z2 + fwdZ * 2.06 - Math.sin(rotY) * side);
+      m4.compose(aiV, aiQ, aiS);
+      aiLamps.setMatrixAt(i * 2 + k, m4);
+    }
   }
   aiBodies.instanceMatrix.needsUpdate = true;
   aiCabins.instanceMatrix.needsUpdate = true;
+  aiLamps.instanceMatrix.needsUpdate = true;
+  aiLampMat.opacity = Math.min(1, Math.max(0, (1 - DAYNIGHT.f) * 1.9)) * 0.9;
 }
 
 const car = {

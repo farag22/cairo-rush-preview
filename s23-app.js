@@ -1164,6 +1164,101 @@ function updateCar(dt) {
   window.__carState = { x: car.pos.x, z: car.pos.z, heading: car.heading, speed: car.speed, kmh };
 }
 
+// ============ RIDES: pickup / dropoff / money (stage 4) ============
+const MISSIONS = (() => {
+  const GREEN = 0x35e0a0, AMBER = 0xffc046;
+  const group = new THREE.Group(); scene.add(group);
+  const ringMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.7, 40), ringMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.18; group.add(ring);
+  const beamMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 16, 24, 1, true), beamMat);
+  beam.position.y = 8; group.add(beam);
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 4), new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.9 }));
+  arrow.rotation.x = Math.PI; arrow.position.y = 4.2; group.add(arrow);
+  group.visible = false;
+
+  // ---- HUD ----
+  const hud = document.getElementById('hud');
+  const moneyEl = document.createElement('div');
+  moneyEl.style.cssText = 'margin-inline-start:10px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:8px 14px;font-variant-numeric:tabular-nums;color:#c9ffe4';
+  moneyEl.innerHTML = '<span id="moneyVal" style="font-size:24px;font-weight:700">0</span> <small style="opacity:.75;font-size:12px">جنيه</small>';
+  if (hud) hud.appendChild(moneyEl);
+  const banner = document.createElement('div');
+  banner.style.cssText = 'position:fixed;top:64px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;color:#eaf2ff;font:600 15px system-ui;text-shadow:0 2px 8px #000a';
+  banner.innerHTML = '<div id="objective" style="background:rgba(8,12,20,.6);border:1px solid rgba(120,200,255,.22);border-radius:12px;padding:7px 14px"></div>';
+  document.body.appendChild(banner);
+  const objEl = document.getElementById('objective');
+
+  const st = { state: 'pickup', money: 0, trips: 0, target: new THREE.Vector3(), fare: 0, dist: 0, cool: 0, toast: 0 };
+  let lastTxt = '';
+
+  function placeAhead(minD, maxD) {
+    const d = minD + Math.random() * (maxD - minD);
+    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
+    let px = car.pos.x + fx * d, pz = car.pos.z + fz * d;
+    const sx = Math.round(px / CFG.blockX) * CFG.blockX;
+    const sz = Math.round(pz / CFG.blockZ) * CFG.blockZ;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    if (Math.abs(px - sx) < Math.abs(pz - sz)) px = sx + side * (HALF + 1.4);
+    else pz = sz + side * (HALF + 1.4);
+    return new THREE.Vector3(px, 0, pz);
+  }
+
+  function newTarget(state) {
+    const t = placeAhead(state === 'pickup' ? 55 : 110, state === 'pickup' ? 110 : 210);
+    st.target.copy(t);
+    st.dist = Math.hypot(t.x - car.pos.x, t.z - car.pos.z);
+    st.fare = Math.round(12 + st.dist * 0.28);
+    group.position.set(t.x, 0, t.z);
+    group.visible = true;
+    const col = state === 'pickup' ? GREEN : AMBER;
+    ringMat.color.setHex(col); beamMat.color.setHex(col); arrow.material.color.setHex(col);
+    st.state = state;
+  }
+
+  function hud_text() {
+    if (st.state === 'pickup') return 'واقف للراكب — ' + Math.round(st.dist) + ' م';
+    if (st.state === 'dropoff') return 'وصّل الراكب — ' + Math.round(st.dist) + ' م · ' + st.fare + ' جنيه';
+    return 'خلصت';
+  }
+
+  function update(dt, t) {
+    const mv = document.getElementById('moneyVal');
+    if (mv) mv.textContent = String(st.money);
+    if (st.state === 'done') return;
+    if (!group.visible) newTarget('pickup');
+    const dx = st.target.x - car.pos.x, dz = st.target.z - car.pos.z;
+    st.dist = Math.hypot(dx, dz);
+    group.rotation.y += dt * 0.6;
+    arrow.position.y = 4.2 + Math.sin(t * 2.2) * 0.35;
+    const pulse = 1 + Math.sin(t * 3.1) * 0.06;
+    ring.scale.set(pulse, pulse, pulse);
+
+    if (st.toast > 0) { st.toast -= dt; if (st.toast <= 0 && objEl) objEl.style.color = '#eaf2ff'; }
+
+    if (st.dist < 5.0 && Math.abs(car.speed) < 14) {
+      if (st.state === 'pickup') {
+        st.trips++;
+        newTarget('dropoff');
+        if (objEl) { objEl.textContent = 'الراكب ركب ✓'; objEl.style.color = '#8effc4'; st.toast = 1.6; }
+        return;
+      } else {
+        st.money += st.fare;
+        const earned = st.fare;
+        if (objEl) { objEl.textContent = '+' + earned + ' جنيه'; objEl.style.color = '#8effc4'; st.toast = 1.8; }
+        newTarget('pickup');
+        return;
+      }
+    }
+    const txt = hud_text();
+    if (txt !== lastTxt) { lastTxt = txt; if (objEl && st.toast <= 0) objEl.textContent = txt; }
+    else if (st.toast <= 0 && objEl && objEl.textContent !== txt) objEl.textContent = txt;
+  }
+
+  return { update, get money() { return st.money; }, get trips() { return st.trips; }, st };
+})();
+
 // ---------- loop -----------------------------------------------------------
 let last = performance.now();
 let acc = 0, frames = 0, fps = 0;
@@ -1334,6 +1429,7 @@ function tick(now) {
   DAYNIGHT.update(dt);
   LAMPS.update(DAYNIGHT.f);
   AUDIO.update(dt, car.speed);
+  MISSIONS.update(dt, now / 1000);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }
@@ -1510,7 +1606,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, halos, heads };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, MISSIONS, halos, heads };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

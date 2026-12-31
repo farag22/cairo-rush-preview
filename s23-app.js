@@ -662,18 +662,20 @@ const BODY_SECTIONS = [
   { z:  2.15, w: 0.72, y0: 0.34, y1: 0.82, taper: 0.20, n: 3.4 },
 ];
 const CABIN_SECTIONS = [
-  { z: -1.45, w: 0.57, y0: 1.00, y1: 1.12, taper: 0.05, n: 4.0 },
-  { z: -1.20, w: 0.665, y0: 1.00, y1: 1.34, taper: 0.04, n: 4.0 },
-  { z: -0.90, w: 0.705, y0: 1.00, y1: 1.44, taper: 0.03, n: 4.0 },
-  { z: -0.10, w: 0.72, y0: 1.00, y1: 1.47, taper: 0.03, n: 4.0 },
-  { z:  0.45, w: 0.70, y0: 1.00, y1: 1.43, taper: 0.03, n: 4.0 },
-  { z:  0.80, w: 0.63, y0: 1.00, y1: 1.24, taper: 0.04, n: 4.0 },
-  { z:  0.98, w: 0.55, y0: 1.00, y1: 1.07, taper: 0.05, n: 4.0 },
+  { z: -1.45, w: 0.57, y0: 1.00, y1: 1.10, taper: 0.05, n: 4.0 },
+  { z: -1.20, w: 0.665, y0: 1.00, y1: 1.30, taper: 0.04, n: 4.0 },
+  { z: -0.90, w: 0.705, y0: 1.00, y1: 1.415, taper: 0.03, n: 4.0 },
+  { z: -0.10, w: 0.72, y0: 1.00, y1: 1.445, taper: 0.03, n: 4.0 },
+  { z:  0.45, w: 0.70, y0: 1.00, y1: 1.410, taper: 0.03, n: 4.0 },
+  { z:  0.80, w: 0.63, y0: 1.00, y1: 1.22, taper: 0.04, n: 4.0 },
+  { z:  0.98, w: 0.55, y0: 1.00, y1: 1.06, taper: 0.05, n: 4.0 },
 ];
 const ROOF_SECTIONS = [
-  { z: -0.95, w: 0.688, y0: 1.40, y1: 1.452, taper: 0.02, n: 4.0 },
-  { z: -0.10, w: 0.712, y0: 1.44, y1: 1.495, taper: 0.02, n: 4.0 },
-  { z:  0.38, w: 0.688, y0: 1.40, y1: 1.452, taper: 0.02, n: 4.0 },
+  { z: -0.98, w: 0.700, y0: 1.398, y1: 1.452, taper: 0.045, n: 4.0 },
+  { z: -0.55, w: 0.726, y0: 1.408, y1: 1.462, taper: 0.045, n: 4.0 },
+  { z: -0.10, w: 0.742, y0: 1.428, y1: 1.482, taper: 0.045, n: 4.0 },
+  { z:  0.20, w: 0.732, y0: 1.412, y1: 1.466, taper: 0.045, n: 4.0 },
+  { z:  0.44, w: 0.706, y0: 1.392, y1: 1.446, taper: 0.045, n: 4.0 },
 ];
 
 function bodyAt(z) {
@@ -699,6 +701,11 @@ const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
+  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.52, 0.05), paintMat);
+  aPillar.position.set(sx * 0.336, 1.205, 0.475);
+  aPillar.rotation.x = -0.55;
+  aPillar.castShadow = true;
+  bodyGroup.add(aPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles

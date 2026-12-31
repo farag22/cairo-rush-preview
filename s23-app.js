@@ -1181,7 +1181,7 @@ const MISSIONS = (() => {
   // ---- HUD ----
   const hud = document.getElementById('hud');
   const moneyEl = document.createElement('div');
-  moneyEl.style.cssText = 'position:fixed;top:34px;left:12px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:6px 12px;font-variant-numeric:tabular-nums;color:#c9ffe4';
+  moneyEl.style.cssText = 'position:fixed;top:44px;left:12px;background:rgba(8,12,20,.55);border:1px solid rgba(120,255,170,.28);border-radius:14px;padding:6px 12px;font-variant-numeric:tabular-nums;color:#c9ffe4';
   moneyEl.innerHTML = '<span id="moneyVal" style="font-size:24px;font-weight:700">0</span> <small style="opacity:.75;font-size:12px">جنيه</small>';
   if (hud) hud.appendChild(moneyEl);
   const banner = document.createElement('div');

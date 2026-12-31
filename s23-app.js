@@ -952,7 +952,17 @@ function updateTraffic(dt) {
   const px = car.pos.x, pz = car.pos.z;
   for (let i = 0; i < aiCars.length; i++) {
     const a = aiCars[i];
-    a.t += a.dir * a.speed * dt;
+    // stop at a red / late-yellow light on its own axis
+    const onZ0 = a.axis === 'z';
+    const light = onZ0 ? TL.state().z : TL.state().x;
+    const cur = onZ0 ? a.t : a.t;
+    const pitch = onZ0 ? CFG.blockZ : CFG.blockX;
+    const nextLine = a.dir > 0
+      ? Math.ceil((cur + 0.001) / pitch) * pitch
+      : Math.floor((cur - 0.001) / pitch) * pitch;
+    const dist = (nextLine - cur) * a.dir;
+    const mustStop = (light === 'r' || (light === 'y' && dist < 7)) && dist > 0.5 && dist < 8.5;
+    if (!mustStop) a.t += a.dir * a.speed * dt;
     const onZ = a.axis === 'z';
     const cx = onZ ? a.line + a.off : a.t;
     const cz = onZ ? a.t : a.line + a.off;
@@ -1158,11 +1168,15 @@ const TL = (() => {
   const DARK = { r: new THREE.Color(0x3a0d0d), y: new THREE.Color(0x3a300d), g: new THREE.Color(0x0d3a1a) };
   const LIT = { r: new THREE.Color(0xff2a1a), y: new THREE.Color(0xffc21a), g: new THREE.Color(0x22e04a) };
   let t = 0;
+  const ph = { x: 'g', z: 'r' };
   return {
+    state() { return ph; },
     update(dt) {
       t = (t + dt) % 26;
       const xGreen = t < 10, xYellow = t >= 10 && t < 12;
       const zGreen = t >= 13 && t < 23, zYellow = t >= 23;
+      ph.x = xGreen ? 'g' : (xYellow ? 'y' : 'r');
+      ph.z = zGreen ? 'g' : (zYellow ? 'y' : 'r');
       spots.forEach((sp, i) => {
         const green = sp.axis === 0 ? xGreen : zGreen;
         const yellow = sp.axis === 0 ? xYellow : zYellow;

@@ -359,7 +359,7 @@ roofs.castShadow = true; roofs.count = 0; world.add(roofs);
 
 const colliders = [];   // AABB list for the car
 
-function pushBuilding(cx, cz, w, d, h, variant, rotY) {
+function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   const ui = variant % upper.length;
   const u = upper[ui], l = lower[ui];
   if (u.count >= CAP || l.count >= CAP) return;
@@ -373,8 +373,6 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY) {
   const fr = fronts[ui];
   if (fr.count < CAP) {
     const yaw = rotY;
-    const outX = -Math.sin(yaw) * 0 + (e.axis === 'x' ? -e.sign : 0);
-    const outZ = (e.axis === 'z' ? -e.sign : 0);
     vP.set(cx + outX * (d / 2 + 0.02), groundY + lowerH / 2, cz + outZ * (d / 2 + 0.02));
     vS.set(w, lowerH, 1);
     const faceYaw = Math.atan2(outX, outZ);
@@ -423,7 +421,8 @@ for (const b of blockList) {
         x = b.cx + centre;
         rotY = 0;
       }
-      if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * 6), rotY);
+      const oX = e.axis === 'x' ? -e.sign : 0, oZ = e.axis === 'z' ? -e.sign : 0;
+      if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * 6), rotY, oX, oZ);
       t += w + 1.2 + rnd() * 2.2;
     }
   }

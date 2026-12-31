@@ -657,17 +657,17 @@ const BODY_SECTIONS = [
   { z:  2.15, w: 0.68, y0: 0.40, y1: 0.75, taper: 0.28 },
 ];
 const CABIN_SECTIONS = [
-  { z: -1.26, w: 0.66, y0: 1.00, y1: 1.03, taper: 0.06, n: 2.6 },
-  { z: -1.02, w: 0.73, y0: 1.00, y1: 1.15, taper: 0.05, n: 2.6 },
-  { z: -0.60, w: 0.77, y0: 1.00, y1: 1.33, taper: 0.05, n: 2.6 },
-  { z: -0.08, w: 0.78, y0: 1.00, y1: 1.36, taper: 0.05, n: 2.6 },
-  { z:  0.44, w: 0.74, y0: 1.00, y1: 1.27, taper: 0.05, n: 2.6 },
-  { z:  0.80, w: 0.67, y0: 1.00, y1: 1.03, taper: 0.06, n: 2.6 },
+  { z: -1.30, w: 0.68, y0: 1.00, y1: 1.08, taper: 0.06, n: 2.6 },
+  { z: -1.04, w: 0.75, y0: 1.00, y1: 1.24, taper: 0.05, n: 2.6 },
+  { z: -0.62, w: 0.79, y0: 1.00, y1: 1.45, taper: 0.05, n: 2.6 },
+  { z: -0.08, w: 0.80, y0: 1.00, y1: 1.48, taper: 0.05, n: 2.6 },
+  { z:  0.46, w: 0.76, y0: 1.00, y1: 1.38, taper: 0.05, n: 2.6 },
+  { z:  0.84, w: 0.69, y0: 1.00, y1: 1.08, taper: 0.06, n: 2.6 },
 ];
 const ROOF_SECTIONS = [
-  { z: -0.74, w: 0.71, y0: 1.24, y1: 1.30, taper: 0.03, n: 3.4 },
-  { z: -0.10, w: 0.76, y0: 1.30, y1: 1.385, taper: 0.03, n: 3.4 },
-  { z:  0.52, w: 0.70, y0: 1.22, y1: 1.29, taper: 0.03, n: 3.4 },
+  { z: -0.78, w: 0.73, y0: 1.34, y1: 1.41, taper: 0.03, n: 3.4 },
+  { z: -0.10, w: 0.78, y0: 1.42, y1: 1.495, taper: 0.03, n: 3.4 },
+  { z:  0.56, w: 0.72, y0: 1.32, y1: 1.39, taper: 0.03, n: 3.4 },
 ];
 
 function bodyAt(z) {
@@ -721,22 +721,14 @@ for (const sx of [-1, 1]) {
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
   tl.position.set(sx * 0.52, 0.78, -2.02);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
-  handle.position.set(sx * 0.955, 0.86, -0.05);
+  handle.position.set(sx * 0.905, 0.84, -0.05);
   const handle2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
-  handle2.position.set(sx * 0.955, 0.86, -0.92);
+  handle2.position.set(sx * 0.905, 0.84, -0.92);
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, 0.035), trimMat);
-  arm.position.set(sx * 0.86, 0.99, 0.66);
+  arm.position.set(sx * 0.80, 0.99, 0.62);
   const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.10, 0.12), trimMat);
-  mirror.position.set(sx * 0.95, 0.99, 0.68);
+  mirror.position.set(sx * 0.90, 0.99, 0.64);
   bodyGroup.add(hlHousing, lens, tl, handle, handle2, arm, mirror);
-}
-// door shut lines
-for (const sx of [-1, 1]) {
-  for (const zz of [0.62, -0.16, -0.98]) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.52, 0.012), trimMat);
-    seam.position.set(sx * 0.945, 0.72, zz);
-    bodyGroup.add(seam);
-  }
 }
 const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
 plate.position.set(0, 0.56, -2.20);

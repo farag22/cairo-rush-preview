@@ -455,7 +455,10 @@ const facadeMats = FACADE_COLS.map((col) => {
 });
 const shopMats = SHOP_SIGNS.map((_, i) => {
   const t = tex(shopTexture(i));
-  return worldMapped(new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.05 }), 6.0, 3.4);
+  const m = worldMapped(new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.05 }), 6.0, 3.4);
+  // shop signs light up at night: the sign texture doubles as its own emissive map
+  m.emissiveMap = t; m.emissive.setHex(0xffd6a0); m.emissiveIntensity = 0;
+  return m;
 });
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a8377, roughness: 0.95 });
 
@@ -617,6 +620,7 @@ const LAMPS = (() => {
     headMat.opacity = n;
     haloMat.opacity = n * 0.85;
     nightFill.intensity = 0.42 * n;
+    for (let i = 0; i < shopMats.length; i++) shopMats[i].emissiveIntensity = n * 0.62;
     return n;
   } };
   return api;

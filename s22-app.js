@@ -337,6 +337,55 @@ function marks(arr, color) {
 marks(markWhite, 0xd8d3c4);
 marks(markYellow, 0xd8a83a);
 
+// ---------- shop awnings + rooftop clutter ---------------------------------
+const awningCols = [0x9c3b32, 0x2f5d50, 0x8a7231, 0x3b4a6b];
+const awnings = awningCols.map((c) => {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0.0 }), 700);
+  m.castShadow = true; m.receiveShadow = true; m.count = 0; world.add(m); return m;
+});
+const tankMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.55, metalness: 0.35 });
+const tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.85, 1.7, 10), tankMat, 900);
+tanks.castShadow = true; tanks.count = 0; world.add(tanks);
+const bulkMat = new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.95 });
+const bulkheads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bulkMat, 900);
+bulkheads.castShadow = true; bulkheads.count = 0; world.add(bulkheads);
+const yAxis = new THREE.Vector3(0, 1, 0);
+
+function addAwning(cx, cz, w, d, rotY, outX, outZ, h) {
+  const a = awnings[Math.floor(rnd() * awnings.length)];
+  if (a.count >= 700) return;
+  const aw = w * 0.72, ad = 1.5;
+  vP.set(cx + outX * (d / 2 + ad / 2 - 0.05), CURB_H + 3.18, cz + outZ * (d / 2 + ad / 2 - 0.05));
+  vS.set(aw, 0.14, ad);
+  m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+  a.setMatrixAt(a.count++, m4);
+  // valance hanging from the awning lip
+  if (a.count < 700) {
+    vP.set(cx + outX * (d / 2 + ad - 0.08), CURB_H + 2.92, cz + outZ * (d / 2 + ad - 0.08));
+    vS.set(aw, 0.42, 0.08);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+    a.setMatrixAt(a.count++, m4);
+  }
+}
+
+function addRoofClutter(cx, cz, w, d, rotY, h) {
+  const top = CURB_H + h + 0.24;
+  if (tanks.count < 900 && rnd() < 0.55) {
+    const ox = (rnd() - 0.5) * (w * 0.4), oz = (rnd() - 0.5) * (d * 0.4);
+    const rx = ox * Math.cos(rotY) + oz * Math.sin(rotY);
+    const rz = -ox * Math.sin(rotY) + oz * Math.cos(rotY);
+    vP.set(cx + rx, top + 0.85, cz + rz); vS.set(1, 1, 1);
+    m4.compose(vP, q0, vS);
+    tanks.setMatrixAt(tanks.count++, m4);
+  }
+  if (bulkheads.count < 900 && rnd() < 0.5) {
+    vP.set(cx, top + 0.8, cz); vS.set(2.2, 1.6, 2.0);
+    m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
+    bulkheads.setMatrixAt(bulkheads.count++, m4);
+  }
+}
+
 // ---------- buildings ------------------------------------------------------
 const facadeMats = FACADE_COLS.map((col) => {
   const t = tex(facadeTexture(col));
@@ -400,6 +449,9 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
     roofs.setMatrixAt(roofs.count++, m4);
   }
+  addAwning(cx, cz, w, d, rotY, outX, outZ, h);
+  addRoofClutter(cx, cz, w, d, rotY, h);
+
   // collider (axis aligned enough for our grid)
   const hw = (Math.abs(Math.cos(rotY)) * w + Math.abs(Math.sin(rotY)) * d) / 2;
   const hd = (Math.abs(Math.sin(rotY)) * w + Math.abs(Math.cos(rotY)) * d) / 2;
@@ -474,8 +526,8 @@ lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
 const carRoot = new THREE.Group();
 scene.add(carRoot);
 
-const paintMat = new THREE.MeshStandardMaterial({ color: 0xb3202f, roughness: 0.30, metalness: 0.42, envMapIntensity: 0.85 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x10171f, roughness: 0.08, metalness: 0.55, envMapIntensity: 1.0 });
+const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x8f1622, roughness: 0.34, metalness: 0.18, clearcoat: 0.75, clearcoatRoughness: 0.18, envMapIntensity: 0.45 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1219, roughness: 0.06, metalness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 0.9 });
 const tyreMat  = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95, metalness: 0.0 });
 const rimMat   = new THREE.MeshStandardMaterial({ color: 0xc3c8ce, roughness: 0.28, metalness: 0.95, envMapIntensity: 1.0 });
 const trimMat  = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.62, metalness: 0.25 });

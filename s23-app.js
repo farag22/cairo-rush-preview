@@ -1097,6 +1097,10 @@ function insideBuilding(x, z, pad = 0.9) {
 }
 
 function updateCar(dt) {
+  const VMAX = MAX_SPEED * UPGR.mul('engine');
+  const ACC = ACCEL * UPGR.mul('engine');
+  const BRK = BRAKE * UPGR.mul('brakes');
+  const GRIPM = UPGR.mul('tyres');
   const gas = touch.gas || keys['arrowup'] || keys['w'];
   const brake = touch.brake || keys['arrowdown'] || keys['s'] || keys[' '];
   const left = touch.left || keys['arrowleft'] || keys['a'];
@@ -1107,23 +1111,23 @@ function updateCar(dt) {
 
   if (gas) {
     // pull tails off as speed climbs, so the car feels heavy instead of rocket-linear
-    const a = ACCEL * (1 - 0.72 * Math.max(0, car.speed) / MAX_SPEED);
+    const a = ACC * (1 - 0.72 * Math.max(0, car.speed) / VMAX);
     car.speed += Math.max(0.9, a) * dt; car.brakeHold = 0;
   }
   else if (brake) {
     car.brakeHold = (car.brakeHold || 0) + dt;
-    if (car.speed > 0.2) car.speed = Math.max(0, car.speed - BRAKE * dt);
-    else if (car.brakeHold > 0.6) car.speed -= ACCEL * 0.5 * dt;   // hold the brake to back up
+    if (car.speed > 0.2) car.speed = Math.max(0, car.speed - BRK * dt);
+    else if (car.brakeHold > 0.6) car.speed -= ACC * 0.5 * dt;   // hold the brake to back up
   } else {
     car.brakeHold = 0;
     // rolling resistance only ever pulls the car towards a stop
     if (Math.abs(car.speed) > 0.06) car.speed -= Math.sign(car.speed) * Math.min(Math.abs(car.speed), DRAG * 3 * dt);
     else car.speed = 0;
   }
-  car.speed = Math.max(-6, Math.min(MAX_SPEED, car.speed));
+  car.speed = Math.max(-6, Math.min(VMAX, car.speed));
 
   const sp = Math.abs(car.speed);
-  const grip = 1 / (1 + sp * 0.055);            // less steering lock as speed climbs
+  const grip = 1 / (1 + sp * 0.055 / GRIPM);    // less steering lock as speed climbs
   const turnRate = 2.05 * Math.min(1, sp / 9) * grip * Math.sign(car.speed || 1);
   car.heading -= car.steer * turnRate * dt;
 
@@ -1268,7 +1272,79 @@ const MISSIONS = (() => {
     else if (st.toast <= 0 && objEl && objEl.textContent !== txt) objEl.textContent = txt;
   }
 
-  return { update, get money() { return st.money; }, get trips() { return st.trips; }, st };
+  function spend(n) { if (st.money < n) return false; st.money -= n; return true; }
+  return { update, spend, get money() { return st.money; }, get trips() { return st.trips; }, st };
+})();
+
+// ============ UPGRADES (stage 4) ============
+const UPGR = (() => {
+  const items = {
+    engine: { name: 'موتور', desc: 'سرعة وتسارع', lvl: 1, cost: 140, max: 5 },
+    brakes: { name: 'فرامل', desc: 'مسافة وقوف أقصر', lvl: 1, cost: 110, max: 5 },
+    tyres:  { name: 'كاوتش', desc: 'ثبات في الملفات', lvl: 1, cost: 90, max: 5 }
+  };
+  const keys = ['engine', 'brakes', 'tyres'];
+  const mul = (k) => 1 + (items[k].lvl - 1) * 0.12;
+
+  const btn = document.createElement('button');
+  btn.textContent = 'ترقيات';
+  btn.style.cssText = 'position:fixed;top:92px;left:12px;z-index:9;border:1px solid rgba(120,200,255,.35);background:rgba(10,16,26,.62);color:#dff;border-radius:12px;padding:7px 12px;font:600 13px system-ui';
+  document.body.appendChild(btn);
+
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,14,.6);z-index:15;padding:16px';
+  const card = document.createElement('div');
+  card.style.cssText = 'width:100%;max-width:360px;background:#0e1724;border:1px solid rgba(120,200,255,.28);border-radius:16px;padding:14px;color:#eaf2ff;font:14px system-ui';
+  card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>الترقيات</b><span id="upgMoney" style="opacity:.8;font-size:13px"></span></div>';
+  const list = document.createElement('div');
+  card.appendChild(list);
+  const close = document.createElement('button');
+  close.textContent = 'قفل';
+  close.style.cssText = 'width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(120,200,255,.3);background:rgba(20,30,45,.9);color:#dff;font:600 14px system-ui';
+  card.appendChild(close);
+  panel.appendChild(card);
+  document.body.appendChild(panel);
+
+  const rows = {};
+  for (const k of keys) {
+    const it = items[k];
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)';
+    row.innerHTML = '<div><div style="font-weight:600">' + it.name + '</div><div style="opacity:.6;font-size:12px">' + it.desc + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px"><span class="dots" style="letter-spacing:2px;color:#7ef0c0"></span><button class="buy" style="border:0;border-radius:10px;padding:8px 12px;font:700 13px system-ui;background:#35e0a0;color:#04121f"></button></div>';
+    list.appendChild(row);
+    rows[k] = { row, dots: row.querySelector('.dots'), buy: row.querySelector('.buy') };
+    rows[k].buy.addEventListener('click', () => {
+      const cost = items[k].cost;
+      if (items[k].lvl >= items[k].max) return;
+      if (!MISSIONS.spend(cost)) return;
+      items[k].lvl++;
+      items[k].cost = Math.round(items[k].cost * 1.7);
+      refresh();
+    });
+  }
+
+  function refresh() {
+    const money = MISSIONS.money;
+    const mEl = document.getElementById('upgMoney');
+    if (mEl) mEl.textContent = money + ' جنيه';
+    for (const k of keys) {
+      const it = items[k], r = rows[k];
+      r.dots.textContent = '●'.repeat(it.lvl) + '○'.repeat(it.max - it.lvl);
+      if (it.lvl >= it.max) { r.buy.textContent = 'تمام'; r.buy.style.background = '#2a3a4e'; r.buy.style.color = '#9fb6cc'; }
+      else {
+        r.buy.textContent = it.cost + ' جنيه';
+        const ok = money >= it.cost;
+        r.buy.style.background = ok ? '#35e0a0' : '#2a3a4e';
+        r.buy.style.color = ok ? '#04121f' : '#9fb6cc';
+      }
+    }
+  }
+  btn.addEventListener('click', () => { refresh(); panel.style.display = 'flex'; });
+  close.addEventListener('click', () => { panel.style.display = 'none'; });
+  panel.addEventListener('click', (e) => { if (e.target === panel) panel.style.display = 'none'; });
+
+  return { mul, items, refresh, get open() { return panel.style.display === 'flex'; } };
 })();
 
 // ---------- loop -----------------------------------------------------------
@@ -1618,7 +1694,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, MISSIONS, halos, heads };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

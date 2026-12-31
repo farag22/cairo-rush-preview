@@ -1580,6 +1580,9 @@ addEventListener('resize', () => {
 const AUDIO = (() => {
   let ctx = null, master = null, eng = null, engGain = null, engFilt = null, hum = null;
   let hornT = 2.2, lastCrash = -9, started = false;
+  let muted = false;
+  try { muted = localStorage.getItem('cairoRush.s23.mute') === '1'; } catch (e) {}
+  const VOL = 0.55;
 
   function noiseBuffer(sec) {
     const n = Math.floor(ctx.sampleRate * sec);
@@ -1596,7 +1599,7 @@ const AUDIO = (() => {
     started = true;
     ctx = new AC();
     if (ctx.state === 'suspended') ctx.resume();
-    master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = muted ? 0 : VOL; master.connect(ctx.destination);
 
     engGain = ctx.createGain(); engGain.gain.value = 0.0;
     engFilt = ctx.createBiquadFilter(); engFilt.type = 'lowpass';
@@ -1651,7 +1654,20 @@ const AUDIO = (() => {
     if (hornT <= 0) { hornT = 3.5 + Math.random() * 6.5; if (Math.random() < 0.55) horn(); }
   }
 
-  return { init, update, crash, get ready() { return !!ctx; } };
+  function setMuted(m) {
+    muted = !!m;
+    try { localStorage.setItem('cairoRush.s23.mute', muted ? '1' : '0'); } catch (e) {}
+    if (master) master.gain.value = muted ? 0 : VOL;
+    if (muteBtn) { muteBtn.textContent = muted ? '🔇 مكتوم' : '🔊 الصوت'; muteBtn.style.opacity = muted ? '.75' : '1'; }
+  }
+
+  const muteBtn = document.createElement('button');
+  muteBtn.textContent = muted ? '🔇 مكتوم' : '🔊 الصوت';
+  muteBtn.style.cssText = 'position:fixed;top:132px;left:12px;z-index:9;border:1px solid rgba(120,200,255,.35);background:rgba(10,16,26,.62);color:#dff;border-radius:12px;padding:7px 12px;font:600 13px system-ui';
+  muteBtn.addEventListener('click', () => { init(); setMuted(!muted); });
+  document.body.appendChild(muteBtn);
+
+  return { init, update, crash, setMuted, get muted() { return muted; }, get ready() { return !!ctx; } };
 })();
 
 // start button

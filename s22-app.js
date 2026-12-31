@@ -146,12 +146,17 @@ function paintWindows(g) {
     const cw = 512 / cols, chh = 512 / rows;
     const w = cw * 0.40, h = chh * 0.50;
     const x = cx * cw + cw * 0.30, y = cy * chh + chh * 0.26;
-    g.fillStyle = 'rgba(40,34,28,0.55)'; g.fillRect(x - 6, y - 6, w + 12, h + 14);
-    const gr = g.createLinearGradient(x, y, x, y + h);
-    gr.addColorStop(0, 'rgba(96,112,128,0.95)');
-    gr.addColorStop(0.55, 'rgba(40,52,64,0.95)');
-    gr.addColorStop(1, 'rgba(26,32,40,0.97)');
-    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    // deep reveal: dark opening, glass pushed back and shadowed under the head
+    g.fillStyle = 'rgba(26,22,18,0.92)'; g.fillRect(x - 7, y - 8, w + 14, h + 16);
+    const gx = x + 3, gy2 = y + 5, gw = w - 6, gh = h - 8;
+    const gr = g.createLinearGradient(gx, gy2, gx, gy2 + gh);
+    gr.addColorStop(0, 'rgba(88,104,120,0.95)');
+    gr.addColorStop(0.55, 'rgba(38,50,62,0.95)');
+    gr.addColorStop(1, 'rgba(24,30,38,0.97)');
+    g.fillStyle = gr; g.fillRect(gx, gy2, gw, gh);
+    const sg = g.createLinearGradient(gx, gy2, gx, gy2 + 22);
+    sg.addColorStop(0, 'rgba(10,10,12,0.75)'); sg.addColorStop(1, 'rgba(10,10,12,0)');
+    g.fillStyle = sg; g.fillRect(gx, gy2, gw, 22);
     g.fillStyle = 'rgba(222,214,198,0.95)'; g.fillRect(x - 7, y + h + 1, w + 14, 6);  // sill
     g.fillStyle = 'rgba(200,192,176,0.55)'; g.fillRect(x + w / 2 - 1.5, y, 3, h);      // mullion
     if (Math.random() < 0.28) {                                                       // AC box
@@ -673,12 +678,13 @@ const carBody = bodyGroup;
 
 // ---------- parked cars along the kerbs ------------------------------------
 const PARK_MAX = 420;
-const parkBodyGeo = extrudeProfile(LOWER, 1.80, 0.035);
-const parkCabinGeo = extrudeProfile(CABIN, 1.62, 0.02);
+const parkBodyGeo = extrudeProfile(LOWER, 1.80, 0);
+const parkCabinGeo = extrudeProfile(CABIN, 1.62, 0);
+const cheapWheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 8);
 const parkMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.15, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.18 });
 const parkBodies = new THREE.InstancedMesh(parkBodyGeo, parkMat, PARK_MAX);
 const parkCabins = new THREE.InstancedMesh(parkCabinGeo, glassMat, PARK_MAX);
-const parkWheels = new THREE.InstancedMesh(wheelGeo, tyreMat, PARK_MAX * 4);
+const parkWheels = new THREE.InstancedMesh(cheapWheelGeo, tyreMat, PARK_MAX * 4);
 parkBodies.castShadow = true; parkCabins.castShadow = true; parkWheels.castShadow = true;
 parkBodies.count = parkCabins.count = parkWheels.count = 0;
 world.add(parkBodies, parkCabins, parkWheels);
@@ -686,7 +692,8 @@ const PARK_COLS = [0xb3202f, 0x1d2733, 0xd8d3c8, 0x2f4f6b, 0x6b6f72, 0x8d7f5f, 0
 const parkQ = new THREE.Quaternion();
 const parkCol = new THREE.Color();
 
-for (const b of blockList) {
+const nearBlocks = blockList.filter((b) => Math.hypot(b.cx, b.cz) < 330);
+for (const b of nearBlocks) {
   for (const e of [{ axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'z', sign: -1 }, { axis: 'z', sign: 1 }]) {
     if (parkBodies.count >= PARK_MAX) break;
     const along = (e.axis === 'x' ? blockD : blockW) / 2;
@@ -726,6 +733,61 @@ parkBodies.instanceMatrix.needsUpdate = true;
 if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
 parkCabins.instanceMatrix.needsUpdate = true;
 parkWheels.instanceMatrix.needsUpdate = true;
+
+
+// ---------- moving traffic -------------------------------------------------
+const AI_MAX = 24;
+const aiBodies = new THREE.InstancedMesh(parkBodyGeo, parkMat, AI_MAX);
+const aiCabins = new THREE.InstancedMesh(parkCabinGeo, glassMat, AI_MAX);
+aiBodies.castShadow = true; aiCabins.castShadow = true;
+aiBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+aiCabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+aiBodies.frustumCulled = false; aiCabins.frustumCulled = false;
+world.add(aiBodies, aiCabins);
+const aiCars = [];
+function aiRespawn(a, px, pz) {
+  const onZ = rnd() < 0.5;
+  const line = onZ ? Math.round(px / CFG.blockX) * CFG.blockX : Math.round(pz / CFG.blockZ) * CFG.blockZ;
+  a.axis = onZ ? 'z' : 'x';
+  a.line = line;
+  a.dir = rnd() < 0.5 ? 1 : -1;
+  a.off = (onZ ? -a.dir : a.dir) * 1.65;   // stay in the lane for that direction
+  a.speed = 9 + rnd() * 8;
+  const base = onZ ? pz : px;
+  a.t = base + a.dir * (60 + rnd() * 120);
+}
+for (let i = 0; i < AI_MAX; i++) {
+  const a = { axis: 'z', line: 0, dir: 1, off: -1.65, speed: 11, t: 0 };
+  aiRespawn(a, 0, 0);
+  aiCars.push(a);
+  aiBodies.setColorAt(i, parkCol.setHex(PARK_COLS[i % PARK_COLS.length]));
+}
+if (aiBodies.instanceColor) aiBodies.instanceColor.needsUpdate = true;
+const aiQ = new THREE.Quaternion();
+const aiV = new THREE.Vector3();
+const aiS = new THREE.Vector3(1, 1, 1);
+function updateTraffic(dt) {
+  const px = car.pos.x, pz = car.pos.z;
+  for (let i = 0; i < aiCars.length; i++) {
+    const a = aiCars[i];
+    a.t += a.dir * a.speed * dt;
+    const onZ = a.axis === 'z';
+    const cx = onZ ? a.line + a.off : a.t;
+    const cz = onZ ? a.t : a.line + a.off;
+    const dx = cx - px, dz = cz - pz;
+    if (dx * dx + dz * dz > 420 * 420) aiRespawn(a, px, pz);
+    if (dx * dx + dz * dz < 36) a.t -= a.dir * a.speed * dt;      // hold back near the player
+    const x2 = onZ ? a.line + a.off : a.t, z2 = onZ ? a.t : a.line + a.off;
+    const rotY = onZ ? (a.dir > 0 ? 0 : Math.PI) : (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    aiQ.setFromAxisAngle(yAxis, rotY);
+    aiV.set(x2, 0, z2);
+    m4.compose(aiV, aiQ, aiS);
+    aiBodies.setMatrixAt(i, m4);
+    aiCabins.setMatrixAt(i, m4);
+  }
+  aiBodies.instanceMatrix.needsUpdate = true;
+  aiCabins.instanceMatrix.needsUpdate = true;
+}
 
 const car = {
   pos: new THREE.Vector3(0, 0, 0),
@@ -874,6 +936,7 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateCar(dt);
+  updateTraffic(dt);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }

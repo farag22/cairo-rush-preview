@@ -1253,7 +1253,7 @@ const MISSIONS = (() => {
   }
 
   function hud_text() {
-    if (st.state === 'pickup') return 'واقف للراكب — ' + Math.round(st.dist) + ' م';
+    if (st.state === 'pickup') return 'راكب مستني — ' + Math.round(st.dist) + ' م';
     if (st.state === 'dropoff') return 'وصّل الراكب — ' + Math.round(st.dist) + ' م · ' + st.fare + ' جنيه';
     return 'خلصت';
   }

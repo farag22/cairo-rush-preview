@@ -1114,11 +1114,75 @@ function adaptQuality(dt, f) {
   else if (qLevel === 2) { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   else { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
 }
+
+// ---------- working traffic lights (instanced: 5 draw calls total)
+const TL = (() => {
+  const R = 235;
+  const xs = [], zs = [];
+  for (let ix = -Math.ceil(R / CFG.blockX); ix <= Math.ceil(R / CFG.blockX); ix++) {
+    const x = ix * CFG.blockX; if (Math.abs(x) <= R) xs.push(x);
+  }
+  for (let iz = -Math.ceil(R / CFG.blockZ); iz <= Math.ceil(R / CFG.blockZ); iz++) {
+    const z = iz * CFG.blockZ; if (Math.abs(z) <= R) zs.push(z);
+  }
+  const spots = [];
+  for (const x of xs) for (const z of zs) {
+    if (x === 0 && z === 0) continue;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) spots.push({ x: x + sx * (HALF + 1.5), z: z + sz * (HALF + 1.5), sx, sz });
+  }
+  const n = spots.length;
+  const poleG = new THREE.CylinderGeometry(0.075, 0.09, 3.1, 6);
+  const poleM = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.8, metalness: 0.2 });
+  const poles = new THREE.InstancedMesh(poleG, poleM, n);
+  const headG = new THREE.BoxGeometry(0.34, 0.92, 0.26);
+  const headM = new THREE.MeshStandardMaterial({ color: 0x14181b, roughness: 0.9 });
+  const heads = new THREE.InstancedMesh(headG, headM, n);
+  const lampG = new THREE.BoxGeometry(0.20, 0.20, 0.05);
+  const lampM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lamps = new THREE.InstancedMesh(lampG, lampM, n * 3);
+  lamps.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3 * 3), 3);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  spots.forEach((sp, i) => {
+    v.set(sp.x, 1.55, sp.z); q.identity(); m.compose(v, q, one); poles.setMatrixAt(i, m);
+    const face = Math.atan2(-sp.sx, -sp.sz);
+    v.set(sp.x, 3.05, sp.z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), face); m.compose(v, q, one); heads.setMatrixAt(i, m);
+    for (let k = 0; k < 3; k++) {
+      const ly = 3.05 + 0.30 - k * 0.30;
+      const off = new THREE.Vector3(0, 0, 0.145).applyQuaternion(q);
+      v.set(sp.x + off.x, ly, sp.z + off.z); m.compose(v, q, one); lamps.setMatrixAt(i * 3 + k, m);
+    }
+    sp.axis = (sp.sx * sp.sz > 0) ? 0 : 1;   // 0 = controls x traffic
+  });
+  poles.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true; lamps.instanceMatrix.needsUpdate = true;
+  scene.add(poles, heads, lamps);
+  const DARK = { r: new THREE.Color(0x3a0d0d), y: new THREE.Color(0x3a300d), g: new THREE.Color(0x0d3a1a) };
+  const LIT = { r: new THREE.Color(0xff2a1a), y: new THREE.Color(0xffc21a), g: new THREE.Color(0x22e04a) };
+  let t = 0;
+  return {
+    update(dt) {
+      t = (t + dt) % 26;
+      const xGreen = t < 10, xYellow = t >= 10 && t < 12;
+      const zGreen = t >= 13 && t < 23, zYellow = t >= 23;
+      spots.forEach((sp, i) => {
+        const green = sp.axis === 0 ? xGreen : zGreen;
+        const yellow = sp.axis === 0 ? xYellow : zYellow;
+        const red = !green && !yellow;
+        const c0 = red ? LIT.r : DARK.r, c1 = yellow ? LIT.y : DARK.y, c2 = green ? LIT.g : DARK.g;
+        lamps.setColorAt(i * 3 + 0, c0);
+        lamps.setColorAt(i * 3 + 1, c1);
+        lamps.setColorAt(i * 3 + 2, c2);
+      });
+      lamps.instanceColor.needsUpdate = true;
+    },
+  };
+})();
+
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateCar(dt);
   updateTraffic(dt);
+  TL.update(dt);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }

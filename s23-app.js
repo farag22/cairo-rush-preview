@@ -1028,6 +1028,7 @@ bindPad('btnLeft', 'left'); bindPad('btnRight', 'right');
 // drag steering anywhere on the road
 let dragId = null, dragX = 0;
 canvas.addEventListener('pointerdown', (e) => {
+  AUDIO.init();
   if (dragId !== null) return;
   dragId = e.pointerId; dragX = e.clientX;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1087,7 +1088,7 @@ function updateCar(dt) {
   const nz = car.pos.z + fz * car.speed * dt;
 
   if (!insideBuilding(nx, nz)) { car.pos.x = nx; car.pos.z = nz; }
-  else car.speed *= 0.2;
+  else { if (Math.abs(car.speed) > 3) AUDIO.crash(car.speed); car.speed *= 0.2; }
 
   carRoot.position.set(car.pos.x, 0, car.pos.z);
   carRoot.rotation.y = car.heading;
@@ -1278,6 +1279,7 @@ function tick(now) {
   TL.update(dt);
   PEDS.update(dt, car.pos.x, car.pos.z);
   DAYNIGHT.update(dt);
+  AUDIO.update(dt, car.speed);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }
@@ -1290,11 +1292,89 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+// ============ AUDIO (WebAudio, unlocked on the first tap) ============
+const AUDIO = (() => {
+  let ctx = null, master = null, eng = null, engGain = null, engFilt = null, hum = null;
+  let hornT = 2.2, lastCrash = -9, started = false;
+
+  function noiseBuffer(sec) {
+    const n = Math.floor(ctx.sampleRate * sec);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    return buf;
+  }
+
+  function init() {
+    if (started) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    started = true;
+    ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume();
+    master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+
+    engGain = ctx.createGain(); engGain.gain.value = 0.0;
+    engFilt = ctx.createBiquadFilter(); engFilt.type = 'lowpass';
+    engFilt.frequency.value = 620; engFilt.Q.value = 1.8;
+    engFilt.connect(engGain); engGain.connect(master);
+    const a = ctx.createOscillator(); a.type = 'sawtooth'; a.frequency.value = 46;
+    const b = ctx.createOscillator(); b.type = 'sawtooth'; b.frequency.value = 69; b.detune.value = 7;
+    a.connect(engFilt); b.connect(engFilt);
+    a.start(); b.start();
+    eng = { a, b };
+
+    const humSrc = ctx.createBufferSource(); humSrc.buffer = noiseBuffer(2); humSrc.loop = true;
+    const humF = ctx.createBiquadFilter(); humF.type = 'lowpass'; humF.frequency.value = 250;
+    hum = ctx.createGain(); hum.gain.value = 0.05;
+    humSrc.connect(humF); humF.connect(hum); hum.connect(master); humSrc.start();
+  }
+
+  function horn() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    const f1 = ctx.createOscillator(); f1.type = 'square'; f1.frequency.value = 392;
+    const f2 = ctx.createOscillator(); f2.type = 'square'; f2.frequency.value = 494; f2.detune.value = 4;
+    f1.connect(g); f2.connect(g);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.06, t + 0.02);
+    g.gain.setValueAtTime(0.06, t + 0.20);
+    g.gain.linearRampToValueAtTime(0, t + 0.32);
+    f1.start(t); f2.start(t); f1.stop(t + 0.34); f2.stop(t + 0.34);
+  }
+
+  function crash(v) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (t - lastCrash < 0.35) return;
+    lastCrash = t;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuffer(0.35);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 300; f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = Math.min(0.45, 0.12 + Math.abs(v) * 0.012);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+
+  function update(dt, speed) {
+    if (!ctx) return;
+    const r = Math.min(1, Math.abs(speed) / 34);
+    const t = ctx.currentTime;
+    eng.a.frequency.setTargetAtTime(46 + r * 118, t, 0.08);
+    eng.b.frequency.setTargetAtTime(69 + r * 176, t, 0.08);
+    engFilt.frequency.setTargetAtTime(560 + r * 1500, t, 0.10);
+    engGain.gain.setTargetAtTime(0.040 + r * 0.105, t, 0.10);
+    hornT -= dt;
+    if (hornT <= 0) { hornT = 3.5 + Math.random() * 6.5; if (Math.random() < 0.55) horn(); }
+  }
+
+  return { init, update, crash, get ready() { return !!ctx; } };
+})();
+
 // start button
 const startEl = document.getElementById('start');
 if (startEl) {
   const go = document.getElementById('go');
-  if (go) go.addEventListener('click', () => { startEl.style.display = 'none'; });
+  if (go) go.addEventListener('click', () => { startEl.style.display = 'none'; AUDIO.init(); });
 }
 
 

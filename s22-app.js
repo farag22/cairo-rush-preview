@@ -526,8 +526,8 @@ lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
 const carRoot = new THREE.Group();
 scene.add(carRoot);
 
-const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x8f1622, roughness: 0.34, metalness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.22 });
-const glassMat = new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.14, metalness: 0.35, envMapIntensity: 0.3 });
+const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x8f1622, roughness: 0.44, metalness: 0.12, clearcoat: 0.3, clearcoatRoughness: 0.42, envMapIntensity: 0.18 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.4, metalness: 0.05, envMapIntensity: 0.15 });
 const tyreMat  = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95, metalness: 0.0 });
 const rimMat   = new THREE.MeshStandardMaterial({ color: 0xc3c8ce, roughness: 0.28, metalness: 0.95, envMapIntensity: 1.0 });
 const trimMat  = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.62, metalness: 0.25 });

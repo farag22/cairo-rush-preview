@@ -1592,22 +1592,31 @@ const PEDS = (() => {
   return {
     peds,
     update(dt, px, pz) {
+      const L = TL.state();
       for (let i = 0; i < N; i++) {
         const pd = peds[i];
-        if (!pd.wait) pd.t += pd.dir * pd.speed * dt;
+        // wait at the kerb for the cross street, then walk over on its red
+        const cp = pd.onZ ? CFG.blockZ : CFG.blockX;
+        const nextC = pd.dir > 0
+          ? Math.ceil((pd.t + 0.001) / cp) * cp
+          : Math.floor((pd.t - 0.001) / cp) * cp;
+        const dC = (nextC - pd.t) * pd.dir;
+        const crossLight = pd.onZ ? L.x : L.z;
+        const hold = dC > 0 && dC < 2.4 && crossLight !== 'r';
+        if (!pd.wait && !hold) pd.t += pd.dir * pd.speed * dt;
         const off = pd.side * (HALF + 0.85);
         const x = pd.onZ ? pd.line + off : pd.t;
         const z = pd.onZ ? pd.t : pd.line + off;
         const dx = x - px, dz = z - pz;
         if (dx * dx + dz * dz > 190 * 190) { respawn(pd, px, pz); continue; }
-        const bob = pd.wait ? 0 : Math.abs(Math.sin((pd.t * 3.4) + pd.phase)) * 0.03;
-        const rotY = pd.wait
+        const bob = (pd.wait || hold) ? 0 : Math.abs(Math.sin((pd.t * 3.4) + pd.phase)) * 0.03;
+        const rotY = (pd.wait || hold)
           ? (pd.onZ ? (pd.side > 0 ? -Math.PI / 2 : Math.PI / 2) : (pd.side > 0 ? Math.PI : 0))
           : (pd.onZ ? (pd.dir > 0 ? 0 : Math.PI) : (pd.dir > 0 ? Math.PI / 2 : -Math.PI / 2));
         q.setFromAxisAngle(yA, rotY);
         v.set(x, CURB_H + 1.23 + bob, z); m.compose(v, q, sc); bodies.setMatrixAt(i, m);
         v.set(x, CURB_H + 1.73 + bob, z); m.compose(v, q, sc); heads.setMatrixAt(i, m);
-        const swing = pd.wait ? 0 : Math.sin((pd.t * 3.4) + pd.phase) * 0.42;
+        const swing = (pd.wait || hold) ? 0 : Math.sin((pd.t * 3.4) + pd.phase) * 0.42;
         for (let k = 0; k < 2; k++) {
           const side = k ? 0.095 : -0.095;
           qs.setFromAxisAngle(xA, k ? swing : -swing);

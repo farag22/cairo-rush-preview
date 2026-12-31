@@ -53,12 +53,51 @@ scene.fog = new THREE.Fog(0xdcc0a4, CFG.fogNear, CFG.fogFar);
 const skyGeo = new THREE.SphereGeometry(800, 24, 16);
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x3f7fbf) }, bot: { value: new THREE.Color(0xf0cfa8) } },
-  vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying float h; void main(){ float t = clamp(h*1.15+0.12, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(t,0.75)), 1.0); }',
+  uniforms: {
+    top: { value: new THREE.Color(0x3f7fbf) },
+    bot: { value: new THREE.Color(0xdcc0a4) },
+    sunDir: { value: new THREE.Vector3(0, 1, 0) },
+    sunCol: { value: new THREE.Color(0xffe8c8) },
+    sunAmt: { value: 1 },
+  },
+  vertexShader: 'varying float h; varying vec3 vDir; void main(){ vDir = position; h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: [
+    'uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt;',
+    'varying float h; varying vec3 vDir;',
+    'void main(){',
+    '  float t = clamp(h * 2.6, 0.0, 1.0);',
+    '  vec3 c = mix(bot, top, pow(t, 0.8));',
+    '  float s = max(dot(normalize(vDir), normalize(sunDir)), 0.0);',
+    '  c += sunCol * pow(s, 900.0) * 2.2 * sunAmt;',
+    '  c += sunCol * pow(s, 9.0) * 0.16 * sunAmt;',
+    '  c += sunCol * pow(s, 2.0) * 0.05 * sunAmt;',
+    '  gl_FragColor = vec4(c, 1.0);',
+    '}',
+  ].join('\n'),
 });
 const sky = new THREE.Mesh(skyGeo, skyMat);
 scene.add(sky);
+
+// hazy ring of far buildings: reads as the city continuing past the fog
+const skylineMat = new THREE.MeshBasicMaterial({ color: 0xcbb49b, fog: false });
+const skyline = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), skylineMat, 300);
+skyline.count = 0;
+(function buildSkyline() {
+  const q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), m = new THREE.Matrix4();
+  for (let i = 0; i < 300; i++) {
+    const a = (i / 300) * Math.PI * 2 + rnd() * 0.02;
+    const rad = 300 + rnd() * 90;
+    const h = 12 + Math.pow(rnd(), 1.7) * 46;
+    const w = 12 + rnd() * 34, d = 12 + rnd() * 30;
+    v.set(Math.cos(a) * rad, h / 2, Math.sin(a) * rad);
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
+    sc.set(w, h, d);
+    m.compose(v, q, sc);
+    skyline.setMatrixAt(skyline.count++, m);
+  }
+  skyline.instanceMatrix.needsUpdate = true;
+  scene.add(skyline);
+})();
 
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 900);
 
@@ -343,7 +382,7 @@ const world = new THREE.Group();
 scene.add(world);
 
 const groundMat = new THREE.MeshStandardMaterial({
-  map: texAsphalt, color: 0xffffff, roughness: 0.95, metalness: 0.0,
+  map: texAsphalt, color: 0xb9b6b2, roughness: 0.97, metalness: 0.0,
 });
 texAsphalt.repeat.set(CFG.radius / 4, CFG.radius / 4);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(CFG.radius * 2.6, CFG.radius * 2.6), groundMat);
@@ -1180,7 +1219,20 @@ for (const sx of [-1, 1]) {
 const bootLid = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.035, 0.62), paintMat);
 bootLid.position.set(0, 0.925, -1.72);
 bodyGroup.add(bootLid);
-const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
+function plateTexture() {
+  const [c, g] = cnv(256, 96);
+  g.fillStyle = '#eee9dc'; g.fillRect(0, 0, 256, 96);
+  g.strokeStyle = '#2a2a2a'; g.lineWidth = 5; g.strokeRect(4, 4, 248, 88);
+  g.fillStyle = '#1b1b1b';
+  g.font = 'bold 44px system-ui, "Segoe UI", Tahoma, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('ق ص ط', 74, 50);
+  g.font = 'bold 52px system-ui, "Segoe UI", Tahoma, sans-serif';
+  g.fillText('٤٨٢١', 180, 50);
+  g.fillStyle = '#8a1c1c'; g.fillRect(214, 10, 34, 12);
+  return c;
+}
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ map: tex(plateTexture()), roughness: 0.7 }));
 plate.position.set(0, 0.56, -2.20);
 const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 8), chromeMat);
 exhaust.rotation.x = Math.PI / 2; exhaust.position.set(0.5, 0.36, -2.16);
@@ -2104,8 +2156,13 @@ const DAYNIGHT = (() => {
     sun.color.copy(c1).lerp(duskSun, dusk * 0.75);
     hemi.intensity = 0.22 + 1.63 * f;
     c1.copy(nightTop).lerp(dayTop, f); skyMat.uniforms.top.value.copy(c1).lerp(duskTop, dusk * 0.6);
-    c2.copy(nightBot).lerp(dayBot, f); skyMat.uniforms.bot.value.copy(c2).lerp(duskBot, dusk * 0.8);
     c1.copy(nightFog).lerp(dayFog, f); scene.fog.color.copy(c1).lerp(duskFog, dusk * 0.7);
+    // the sky meets the ground at exactly the fog colour, so no seam at the horizon
+    skyMat.uniforms.bot.value.copy(scene.fog.color);
+    skylineMat.color.copy(scene.fog.color).multiplyScalar(0.94);
+    skyMat.uniforms.sunDir.value.copy(sun.position).normalize();
+    skyMat.uniforms.sunCol.value.copy(sun.color);
+    skyMat.uniforms.sunAmt.value = 0.25 + 0.75 * f;
   };
   return api;
 })();
@@ -2272,8 +2329,8 @@ async function upgradeAssets() {
   if (aD) {
     aD.repeat.set(CFG.radius * 2.6 / 7, CFG.radius * 2.6 / 7);
     groundMat.map = aD;
-    groundMat.color.setHex(0xffffff);
-    groundMat.roughness = 0.92;
+    groundMat.color.setHex(0xb4b1ad);
+    groundMat.roughness = 0.97;
     if (aN) { aN.repeat.copy(aD.repeat); groundMat.normalMap = aN; groundMat.normalScale.set(0.55, 0.55); }
     if (aR) { aR.repeat.copy(aD.repeat); groundMat.roughnessMap = aR; }
     groundMat.needsUpdate = true;

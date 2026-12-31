@@ -84,26 +84,33 @@ function tex(c, repeat = 1) {
 }
 
 // asphalt: dark grey with grain and tar seams
-function asphaltTexture() {
-  const [c, g] = cnv(512, 512);
-  g.fillStyle = '#3b3b39'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 26000; i++) {
-    const v = 40 + Math.random() * 70;
-    g.fillStyle = `rgba(${v},${v},${v - 3},${0.10 + Math.random() * 0.20})`;
-    g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2.4, 1 + Math.random() * 2.4);
+function noiseFill(g, w, h, base, amp, alpha) {
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * amp;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
   }
-  for (let i = 0; i < 26; i++) {          // patch blotches
-    const x = Math.random() * 512, y = Math.random() * 512, r = 18 + Math.random() * 60;
+  g.putImageData(img, 0, 0);
+}
+function asphaltTexture() {
+  const [c, g] = cnv(256, 256);
+  g.fillStyle = '#3b3b39'; g.fillRect(0, 0, 256, 256);
+  noiseFill(g, 256, 256, 0, 46, 1);
+  for (let i = 0; i < 10; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 10 + Math.random() * 34;
     const rg = g.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, 'rgba(30,30,30,0.20)'); rg.addColorStop(1, 'rgba(30,30,30,0)');
+    rg.addColorStop(0, 'rgba(28,28,28,0.22)'); rg.addColorStop(1, 'rgba(28,28,28,0)');
     g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
-  for (let i = 0; i < 7; i++) {           // cracks
-    g.strokeStyle = 'rgba(22,22,22,0.5)'; g.lineWidth = 1 + Math.random();
+  for (let i = 0; i < 5; i++) {
+    g.strokeStyle = 'rgba(22,22,22,0.45)'; g.lineWidth = 1;
     g.beginPath();
-    let x = Math.random() * 512, y = Math.random() * 512;
+    let x = Math.random() * 256, y = Math.random() * 256;
     g.moveTo(x, y);
-    for (let k = 0; k < 12; k++) { x += (Math.random() - 0.5) * 46; y += (Math.random() - 0.5) * 46; g.lineTo(x, y); }
+    for (let k = 0; k < 10; k++) { x += (Math.random() - 0.5) * 30; y += (Math.random() - 0.5) * 30; g.lineTo(x, y); }
     g.stroke();
   }
   return c;
@@ -113,11 +120,7 @@ function asphaltTexture() {
 function pavementTexture() {
   const [c, g] = cnv(512, 512);
   g.fillStyle = '#a89d8c'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 16000; i++) {
-    const v = 150 + Math.random() * 60;
-    g.fillStyle = `rgba(${v},${v - 6},${v - 18},${0.05 + Math.random() * 0.14})`;
-    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
-  }
+  noiseFill(g, 512, 512, 0, 26, 1);
   g.strokeStyle = 'rgba(90,84,74,0.55)'; g.lineWidth = 3;
   for (let i = 0; i <= 4; i++) {
     g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, 512); g.stroke();
@@ -131,10 +134,7 @@ const FACADE_COLS = ['#cdbfa6', '#b9ac93', '#d8cbb2', '#a89b86', '#c6b49b', '#b0
 function facadeTexture(wall) {
   const [c, g] = cnv(512, 512);
   g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 9000; i++) {          // grain + damp streaks
-    g.fillStyle = `rgba(60,52,42,${Math.random() * 0.05})`;
-    g.fillRect(Math.random() * 512, Math.random() * 512, 3 + Math.random() * 16, 3 + Math.random() * 16);
-  }
+  noiseFill(g, 512, 512, 0, 18, 1);
   // one floor per texture tile: 2 windows side by side, 3.2 m pitch
   const cols = 2, rows = 1;
   for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
@@ -330,7 +330,7 @@ const shopMats = SHOP_SIGNS.map((_, i) => {
 });
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a8377, roughness: 0.95 });
 
-const CAP = 900;
+const CAP = 1400;
 const upper = facadeMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;

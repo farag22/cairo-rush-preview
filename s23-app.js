@@ -567,6 +567,26 @@ const armGeo = new THREE.BoxGeometry(1.7, 0.12, 0.12);
 const arms = new THREE.InstancedMesh(armGeo, lampMat, 900);
 arms.count = 0; world.add(arms);
 
+const lampHeadPos = [];
+const headMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0 });
+const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.44, 0.15, 0.30), headMat, 900);
+heads.count = 0; heads.frustumCulled = false; world.add(heads);
+function lampGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,226,178,0.95)');
+  gr.addColorStop(0.30, 'rgba(255,196,120,0.42)');
+  gr.addColorStop(1, 'rgba(255,170,80,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const haloGeo = new THREE.BufferGeometry();
+const haloMat = new THREE.PointsMaterial({ map: lampGlowTexture(), size: 9.0, color: 0xffc98a,
+  transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+const halos = new THREE.Points(haloGeo, haloMat); halos.frustumCulled = false; world.add(halos);
+const nightFill = new THREE.AmbientLight(0x2f4470, 0); scene.add(nightFill);
+
 for (let ix = -nBX; ix <= nBX; ix++) {
   const x = ix * CFG.blockX;
   for (let iz = -nBZ; iz <= nBZ; iz++) {
@@ -579,10 +599,28 @@ for (let ix = -nBX; ix <= nBX; ix++) {
       lamps.setMatrixAt(lamps.count++, m4);
       vP.set(lx - s * 0.8, CURB_H + 7.1, lz); m4.compose(vP, q0, vS);
       arms.setMatrixAt(arms.count++, m4);
+      vP.set(lx - s * 0.8, CURB_H + 7.0, lz); m4.compose(vP, q0, vS);
+      heads.setMatrixAt(heads.count++, m4);
+      lampHeadPos.push(lx - s * 0.8, CURB_H + 6.95, lz);
     }
   }
 }
 lamps.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
+heads.instanceMatrix.needsUpdate = true;
+haloGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampHeadPos, 3));
+haloGeo.computeBoundingSphere();
+
+// warm street light at night: emissive heads + additive halos + a low fill light
+const LAMPS = (() => {
+  const api = { update(f) {
+    const n = Math.min(1, Math.max(0, (1 - f) * 1.9));       // 0 by day, 1 well into the night
+    headMat.opacity = n;
+    haloMat.opacity = n * 0.85;
+    nightFill.intensity = 0.42 * n;
+    return n;
+  } };
+  return api;
+})();
 
 // ---------- car ------------------------------------------------------------
 const carRoot = new THREE.Group();
@@ -1279,6 +1317,7 @@ function tick(now) {
   TL.update(dt);
   PEDS.update(dt, car.pos.x, car.pos.z);
   DAYNIGHT.update(dt);
+  LAMPS.update(DAYNIGHT.f);
   AUDIO.update(dt, car.speed);
   renderer.render(scene, camera);
   acc += dt; frames++;
@@ -1456,7 +1495,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS, DAYNIGHT };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS, DAYNIGHT, LAMPS, AUDIO, halos, heads };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

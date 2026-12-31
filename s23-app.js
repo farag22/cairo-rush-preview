@@ -958,7 +958,7 @@ parkWheels.instanceMatrix.needsUpdate = true;
 // ---------- headlights (night only) -----------------------------------------
 const headLights = [];
 for (const sx of [-0.62, 0.62]) {
-  const sl = new THREE.SpotLight(0xfff0d0, 0, 42, 0.62, 0.45, 1.1);
+  const sl = new THREE.SpotLight(0xfff2d8, 0, 52, 0.74, 0.5, 1.0);
   sl.position.set(sx, 0.72, 2.1);
   sl.target.position.set(sx * 1.6, 0.05, 26);
   carRoot.add(sl); carRoot.add(sl.target);
@@ -966,7 +966,7 @@ for (const sx of [-0.62, 0.62]) {
 }
 function updateHeadlights() {
   const n = Math.min(1, Math.max(0, (1 - DAYNIGHT.f) * 2.2));
-  for (const sl of headLights) sl.intensity = 3.4 * n;
+  for (const sl of headLights) sl.intensity = 7.2 * n;
 }
 
 // ---------- moving traffic ----------
@@ -1182,6 +1182,11 @@ function updateCar(dt) {
   window.__carState = { x: car.pos.x, z: car.pos.z, heading: car.heading, speed: car.speed, kmh };
 }
 
+// ============ SAVE (money + upgrades survive a reload) ============
+const SAVE_KEY = 'cairoRush.s23.save1';
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function writeSave(patch) { try { const s = loadSave(); Object.assign(s, patch); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+
 // ============ RIDES: pickup / dropoff / money (stage 4) ============
 const MISSIONS = (() => {
   const GREEN = 0x35e0a0, AMBER = 0xffc046;
@@ -1204,7 +1209,7 @@ const MISSIONS = (() => {
   if (hud) hud.appendChild(moneyEl);
   const banner = document.createElement('div');
   banner.style.cssText = 'position:fixed;top:64px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;color:#eaf2ff;font:600 15px system-ui;text-shadow:0 2px 8px #000a';
-  banner.innerHTML = '<div id="objective" style="background:rgba(8,12,20,.6);border:1px solid rgba(120,200,255,.22);border-radius:12px;padding:7px 14px"></div>';
+  banner.innerHTML = '<div style="display:flex;align-items:center;gap:8px;background:rgba(8,12,20,.6);border:1px solid rgba(120,200,255,.22);border-radius:12px;padding:7px 14px"><span id="navArrow" style="display:inline-block;font-size:15px;color:#7ef0c0;transition:transform .12s linear">▲</span><span id="objective"></span></div>';
   document.body.appendChild(banner);
   const objEl = document.getElementById('objective');
   // shift goal + progress
@@ -1214,6 +1219,13 @@ const MISSIONS = (() => {
   document.body.appendChild(goalWrap);
 
   const st = { state: 'pickup', money: 0, trips: 0, shift: 1, goal: 500, target: new THREE.Vector3(), fare: 0, dist: 0, cool: 0, toast: 0 };
+  {
+    const sv = loadSave();
+    if (typeof sv.money === 'number') st.money = Math.max(0, Math.round(sv.money));
+    if (typeof sv.trips === 'number') st.trips = Math.max(0, Math.round(sv.trips));
+    if (typeof sv.shift === 'number') st.shift = Math.max(1, Math.round(sv.shift));
+    if (typeof sv.goal === 'number') st.goal = Math.max(50, Math.round(sv.goal));
+  }
   let lastTxt = '';
 
   function placeAhead(minD, maxD) {
@@ -1260,6 +1272,13 @@ const MISSIONS = (() => {
     arrow.position.y = 4.2 + Math.sin(t * 2.2) * 0.35;
     const pulse = 1 + Math.sin(t * 3.1) * 0.06;
     ring.scale.set(pulse, pulse, pulse);
+    const na = document.getElementById('navArrow');
+    if (na) {
+      let rel = Math.atan2(dx, dz) - car.heading;            // 0 = straight ahead
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      na.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
+    }
 
     if (st.toast > 0) { st.toast -= dt; if (st.toast <= 0 && objEl) objEl.style.color = '#eaf2ff'; }
 
@@ -1272,6 +1291,7 @@ const MISSIONS = (() => {
       } else {
         st.money += st.fare;
         const earned = st.fare;
+        writeSave({ money: st.money, trips: st.trips, shift: st.shift, goal: st.goal });
         if (objEl) { objEl.textContent = '+' + earned + ' جنيه'; objEl.style.color = '#8effc4'; st.toast = 1.8; }
         if (st.money >= st.goal) {
           st.shift++; st.goal = Math.round(st.goal * 1.8);
@@ -1298,6 +1318,16 @@ const UPGR = (() => {
     tyres:  { name: 'كاوتش', desc: 'ثبات في الملفات', lvl: 1, cost: 90, max: 5 }
   };
   const keys = ['engine', 'brakes', 'tyres'];
+  {
+    const sv = loadSave(), u = sv.upgr || {};
+    for (const k of keys) {
+      const it = items[k], got = u[k];
+      if (!got) continue;
+      if (typeof got.lvl === 'number') it.lvl = Math.min(it.max, Math.max(1, Math.round(got.lvl)));
+      if (typeof got.cost === 'number') it.cost = Math.max(10, Math.round(got.cost));
+    }
+  }
+  const saveUpgr = () => { const u = {}; for (const k of keys) u[k] = { lvl: items[k].lvl, cost: items[k].cost }; writeSave({ upgr: u }); };
   const mul = (k) => 1 + (items[k].lvl - 1) * 0.12;
 
   const btn = document.createElement('button');
@@ -1334,6 +1364,7 @@ const UPGR = (() => {
       if (!MISSIONS.spend(cost)) return;
       items[k].lvl++;
       items[k].cost = Math.round(items[k].cost * 1.7);
+      saveUpgr(); writeSave({ money: MISSIONS.money });
       refresh();
     });
   }

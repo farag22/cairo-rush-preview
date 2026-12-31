@@ -1440,7 +1440,7 @@ const UPGR = (() => {
       #muteBtn { top: 36px !important; left: 80px !important; padding: 5px 9px !important; font-size: 12px !important; }
       #navBanner { top: 74px !important; font-size: 13px !important; }
       #goalWrap { top: 118px !important; }
-      #fps { top: 4px !important; left: 6px !important; font-size: 10px !important; opacity: .55 !important; }
+      #fps { top: 62px !important; left: auto !important; right: 10px !important; font-size: 10px !important; opacity: .6 !important; }
     }`;
   document.head.appendChild(st);
 })();

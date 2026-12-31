@@ -36,7 +36,9 @@ let rnd = mulberry32(20261231);
 // ---------- renderer / scene
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+// phones (Galaxy A13 is 360x800 CSS at dpr 3) render at 1.5x instead of 2x:
+// ~45% fewer fragments for no visible loss on a 6.5" screen, and the HUD is DOM so it stays crisp
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth <= 480 ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1434,13 +1436,15 @@ const UPGR = (() => {
   const st = document.createElement('style');
   st.textContent = `
     @media (max-width: 480px) {
+      /* speed box to the far right, money chip to the far left, nothing overlaps */
+      #hud { justify-content: flex-start !important; padding: 0 10px !important; }
       #moneyBox { top: 4px !important; left: 6px !important; padding: 4px 9px !important; }
       #moneyVal { font-size: 19px !important; }
-      #upgBtn  { top: 36px !important; left: 6px !important; padding: 5px 9px !important; font-size: 12px !important; }
-      #muteBtn { top: 36px !important; left: 80px !important; padding: 5px 9px !important; font-size: 12px !important; }
-      #navBanner { top: 74px !important; font-size: 13px !important; }
-      #goalWrap { top: 118px !important; }
-      #fps { top: 62px !important; left: auto !important; right: 10px !important; font-size: 10px !important; opacity: .6 !important; }
+      #upgBtn  { top: 40px !important; left: 6px !important; padding: 5px 9px !important; font-size: 12px !important; }
+      #muteBtn { top: 40px !important; left: 84px !important; padding: 5px 9px !important; font-size: 12px !important; }
+      #navBanner { top: 80px !important; font-size: 15px !important; }
+      #goalWrap { top: 126px !important; }
+      #fps { top: auto !important; bottom: 122px !important; left: 10px !important; right: auto !important; font-size: 10px !important; opacity: .55 !important; }
     }`;
   document.head.appendChild(st);
 })();

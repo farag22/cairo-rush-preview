@@ -72,6 +72,8 @@ const skyMat = new THREE.ShaderMaterial({
     '  c += sunCol * pow(s, 9.0) * 0.16 * sunAmt;',
     '  c += sunCol * pow(s, 2.0) * 0.05 * sunAmt;',
     '  gl_FragColor = vec4(c, 1.0);',
+    '  #include <tonemapping_fragment>',
+    '  #include <colorspace_fragment>',
     '}',
   ].join('\n'),
 });
@@ -79,7 +81,7 @@ const sky = new THREE.Mesh(skyGeo, skyMat);
 scene.add(sky);
 
 // hazy ring of far buildings: reads as the city continuing past the fog
-const skylineMat = new THREE.MeshBasicMaterial({ color: 0xcbb49b, fog: false, transparent: true, opacity: 0.55, depthWrite: false });
+const skylineMat = new THREE.MeshBasicMaterial({ color: 0xcbb49b, fog: false, transparent: true, opacity: 0.9, depthWrite: false });
 const skyline = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), skylineMat, 300);
 skyline.count = 0;
 (function buildSkyline() {
@@ -2159,7 +2161,7 @@ const DAYNIGHT = (() => {
     c1.copy(nightFog).lerp(dayFog, f); scene.fog.color.copy(c1).lerp(duskFog, dusk * 0.7);
     // the sky meets the ground at exactly the fog colour, so no seam at the horizon
     skyMat.uniforms.bot.value.copy(scene.fog.color);
-    skylineMat.color.copy(scene.fog.color).multiplyScalar(0.97);
+    skylineMat.color.copy(scene.fog.color).multiplyScalar(0.90);
     skyMat.uniforms.sunDir.value.copy(sun.position).normalize();
     skyMat.uniforms.sunCol.value.copy(sun.color);
     skyMat.uniforms.sunAmt.value = 0.25 + 0.75 * f;

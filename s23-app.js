@@ -647,35 +647,34 @@ const BODY_SECTIONS = [
   { z: -2.15, w: 0.74, y0: 0.44, y1: 0.84, taper: 0.24 },
   { z: -1.98, w: 0.88, y0: 0.36, y1: 0.90, taper: 0.18 },
   { z: -1.76, w: 0.92, y0: 0.34, y1: 0.94, taper: 0.14 },
-  { z: -1.60, w: 0.93, y0: 0.50, y1: 0.95, taper: 0.10 },
-  { z: -1.34, w: 0.94, y0: 0.64, y1: 0.97, taper: 0.06 },
-  { z: -1.08, w: 0.93, y0: 0.50, y1: 0.98, taper: 0.10 },
+  { z: -1.66, w: 0.93, y0: 0.56, y1: 0.95, taper: 0.10 },
+  { z: -1.36, w: 0.94, y0: 0.78, y1: 0.97, taper: 0.06 },
+  { z: -1.06, w: 0.93, y0: 0.56, y1: 0.98, taper: 0.10 },
   { z: -0.92, w: 0.94, y0: 0.34, y1: 0.99, taper: 0.16 },
   { z: -0.30, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
   { z:  0.45, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
   { z:  0.95, w: 0.94, y0: 0.34, y1: 0.98, taper: 0.16 },
-  { z:  1.12, w: 0.93, y0: 0.50, y1: 0.96, taper: 0.10 },
-  { z:  1.36, w: 0.94, y0: 0.64, y1: 0.93, taper: 0.06 },
-  { z:  1.60, w: 0.92, y0: 0.50, y1: 0.90, taper: 0.10 },
+  { z:  1.10, w: 0.93, y0: 0.56, y1: 0.96, taper: 0.10 },
+  { z:  1.38, w: 0.94, y0: 0.78, y1: 0.93, taper: 0.06 },
+  { z:  1.64, w: 0.92, y0: 0.56, y1: 0.90, taper: 0.10 },
   { z:  1.76, w: 0.90, y0: 0.34, y1: 0.88, taper: 0.14 },
   { z:  1.98, w: 0.84, y0: 0.38, y1: 0.83, taper: 0.20 },
   { z:  2.15, w: 0.72, y0: 0.44, y1: 0.78, taper: 0.26 },
 ];
 const CABIN_SECTIONS = [
-  { z: -1.48, w: 0.60, y0: 1.00, y1: 1.10, taper: 0.06, n: 2.6 },
-  { z: -1.26, w: 0.72, y0: 1.00, y1: 1.30, taper: 0.05, n: 2.6 },
-  { z: -0.95, w: 0.775, y0: 1.00, y1: 1.45, taper: 0.04, n: 2.6 },
-  { z: -0.10, w: 0.79, y0: 1.00, y1: 1.50, taper: 0.04, n: 2.6 },
-  { z:  0.48, w: 0.775, y0: 1.00, y1: 1.46, taper: 0.04, n: 2.6 },
-  { z:  0.86, w: 0.70, y0: 1.00, y1: 1.26, taper: 0.05, n: 2.6 },
-  { z:  1.00, w: 0.62, y0: 1.00, y1: 1.06, taper: 0.06, n: 2.6 },
+  { z: -1.45, w: 0.57, y0: 1.00, y1: 1.12, taper: 0.05, n: 4.0 },
+  { z: -1.20, w: 0.665, y0: 1.00, y1: 1.34, taper: 0.04, n: 4.0 },
+  { z: -0.90, w: 0.705, y0: 1.00, y1: 1.44, taper: 0.03, n: 4.0 },
+  { z: -0.10, w: 0.72, y0: 1.00, y1: 1.47, taper: 0.03, n: 4.0 },
+  { z:  0.45, w: 0.70, y0: 1.00, y1: 1.43, taper: 0.03, n: 4.0 },
+  { z:  0.80, w: 0.63, y0: 1.00, y1: 1.24, taper: 0.04, n: 4.0 },
+  { z:  0.98, w: 0.55, y0: 1.00, y1: 1.07, taper: 0.05, n: 4.0 },
 ];
 const ROOF_SECTIONS = [
-  { z: -1.42, w: 0.62, y0: 1.00, y1: 1.14, taper: 0.04, n: 3.2 },
-  { z: -1.24, w: 0.70, y0: 1.20, y1: 1.32, taper: 0.03, n: 3.2 },
-  { z: -0.95, w: 0.775, y0: 1.34, y1: 1.47, taper: 0.03, n: 3.2 },
-  { z: -0.10, w: 0.79, y0: 1.38, y1: 1.52, taper: 0.03, n: 3.2 },
-  { z:  0.40, w: 0.755, y0: 1.34, y1: 1.47, taper: 0.03, n: 3.2 },
+  { z: -1.34, w: 0.60, y0: 1.26, y1: 1.33, taper: 0.03, n: 4.0 },
+  { z: -1.05, w: 0.685, y0: 1.40, y1: 1.455, taper: 0.02, n: 4.0 },
+  { z: -0.10, w: 0.712, y0: 1.44, y1: 1.495, taper: 0.02, n: 4.0 },
+  { z:  0.38, w: 0.688, y0: 1.40, y1: 1.452, taper: 0.02, n: 4.0 },
 ];
 
 function bodyAt(z) {
@@ -701,10 +700,15 @@ const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
-  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.06), paintMat);
-  bPillar.position.set(sx * 0.783, 1.18, -0.12);
-  bPillar.rotation.x = -0.10;
-  bodyGroup.add(bPillar);
+  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.055), paintMat);
+  bPillar.position.set(sx * 0.715, 1.19, -0.12);
+  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.46, 0.05), paintMat);
+  aPillar.position.set(sx * 0.655, 1.24, 0.64);
+  aPillar.rotation.x = -0.55;
+  const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.07), paintMat);
+  cPillar.position.set(sx * 0.625, 1.18, -1.26);
+  cPillar.rotation.x = 0.42;
+  bodyGroup.add(bPillar, aPillar, cPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles
@@ -756,25 +760,45 @@ bodyGroup.add(plate, exhaust);
 // wheels sit inside the arches
 const wheels = [];
 function rimTexture() {
-  const [c, g] = cnv(128, 128);
-  g.fillStyle = '#141619'; g.fillRect(0, 0, 128, 128);
-  g.translate(64, 64);
-  g.fillStyle = '#8d959d';
-  for (let i = 0; i < 5; i++) { g.rotate((Math.PI * 2) / 5); g.fillRect(-9, 9, 18, 46); }
-  g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fillStyle = '#a8b0b8'; g.fill();
-  g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#2b2f33'; g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const S = 256, C = S / 2;
+  const [c, g] = cnv(S, S);
+  g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, S, S);
+  g.translate(C, C);
+  // brake disc sitting behind the spokes
+  g.beginPath(); g.arc(0, 0, 96, 0, 7); g.fillStyle = '#3b3e41'; g.fill();
+  g.beginPath(); g.arc(0, 0, 62, 0, 7); g.fillStyle = '#2a2d30'; g.fill();
+  // rim barrel lip
+  g.beginPath(); g.arc(0, 0, 118, 0, 7); g.lineWidth = 12; g.strokeStyle = '#9aa2aa'; g.stroke();
+  // five tapered spokes
+  for (let i = 0; i < 5; i++) {
+    g.save(); g.rotate((Math.PI * 2) / 5 * i);
+    g.beginPath();
+    g.moveTo(-19, 26); g.lineTo(19, 26); g.lineTo(11, 112); g.lineTo(-11, 112); g.closePath();
+    const grd = g.createLinearGradient(0, 26, 0, 112);
+    grd.addColorStop(0, '#8f979f'); grd.addColorStop(0.55, '#b6bec5'); grd.addColorStop(1, '#d3d9de');
+    g.fillStyle = grd; g.fill();
+    g.restore();
+  }
+  // hub + lug nuts + centre cap
+  g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fillStyle = '#b9c1c8'; g.fill();
+  for (let i = 0; i < 5; i++) {
+    g.save(); g.rotate((Math.PI * 2) / 5 * i + 0.31);
+    g.beginPath(); g.arc(0, -24, 4.5, 0, 7); g.fillStyle = '#5d646a'; g.fill(); g.restore();
+  }
+  g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fillStyle = '#7d858c'; g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4; return t;
 }
 const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20).rotateZ(Math.PI / 2);
-const rimGeo = new THREE.CylinderGeometry(0.225, 0.225, 0.242, 18).rotateZ(Math.PI / 2);
-const faceGeo = new THREE.CircleGeometry(0.225, 18);
+const rimGeo = new THREE.CylinderGeometry(0.235, 0.235, 0.242, 20).rotateZ(Math.PI / 2);
+const faceGeo = new THREE.CircleGeometry(0.235, 22);
 const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.5, metalness: 0.35, emissive: 0x0b0c0d, emissiveIntensity: 0.2 });
 for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
   w.position.set(wx, 0.345, wz); w.castShadow = true;
   const rim = new THREE.Mesh(rimGeo, rimMat);
   const face = new THREE.Mesh(faceGeo, faceMat);
-  face.position.x = (wx > 0 ? 1 : -1) * 0.125;
+  face.position.x = (wx > 0 ? 1 : -1) * 0.126;
   face.rotation.y = (wx > 0 ? 1 : -1) * Math.PI / 2;
   w.add(rim, face);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.395, 0.05, 6, 14, Math.PI), trimMat);

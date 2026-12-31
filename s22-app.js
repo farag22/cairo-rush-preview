@@ -61,10 +61,10 @@ scene.add(sky);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.3, 900);
 
 // ---------- lights: late afternoon, warm sun, cool sky fill
-const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x8a7355, 1.32);
+const hemi = new THREE.HemisphereLight(0xd6e7ff, 0x9c8464, 1.85);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe4c0, 2.35);
-sun.position.set(-70, 190, 55);
+const sun = new THREE.DirectionalLight(0xffe8c8, 2.1);
+sun.position.set(-38, 240, 32);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.near = 1;
@@ -776,7 +776,7 @@ function updateCar(dt) {
   camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 6));
   camera.lookAt(car.pos.x + fx * 8, 1.35, car.pos.z + fz * 8);
 
-  sun.position.set(car.pos.x - 70, 190, car.pos.z + 55);
+  sun.position.set(car.pos.x - 38, 240, car.pos.z + 32);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));

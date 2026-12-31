@@ -265,7 +265,7 @@ function addPlatform(x, z, sx, sz) {
 const blockList = [];
 for (let ix = -nBX; ix <= nBX; ix++) {
   for (let iz = -nBZ; iz <= nBZ; iz++) {
-    const cx = ix * CFG.blockX, cz = iz * CFG.blockZ;
+    const cx = (ix + 0.5) * CFG.blockX, cz = (iz + 0.5) * CFG.blockZ;
     if (Math.hypot(cx, cz) > CFG.radius + 90) continue;
     blockList.push({ cx, cz });
     addPlatform(cx, cz, blockW, blockD);

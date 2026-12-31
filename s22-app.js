@@ -386,6 +386,45 @@ function addRoofClutter(cx, cz, w, d, rotY, h) {
   }
 }
 
+// ---------- kerbside props: bollards, planters, bins -----------------------
+const bollMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.55, metalness: 0.45 });
+const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.85, 8), bollMat, 4000);
+bollards.castShadow = true; bollards.count = 0; world.add(bollards);
+const planterMat = new THREE.MeshStandardMaterial({ color: 0x8d8377, roughness: 0.95 });
+const planters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), planterMat, 900);
+planters.castShadow = true; planters.receiveShadow = true; planters.count = 0; world.add(planters);
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f5d33, roughness: 0.95 });
+const leaves = new THREE.InstancedMesh(new THREE.SphereGeometry(0.52, 7, 5), leafMat, 900);
+leaves.castShadow = true; leaves.count = 0; world.add(leaves);
+
+function addKerbProps(cx, cz, e) {
+  const along = (e.axis === 'x' ? blockD : blockW) / 2;   // half run along the block edge
+  const edge = (e.axis === 'x' ? blockW : blockD) / 2;    // distance from block centre to the kerb
+  for (let t = -along + 3; t < along - 3; t += 6.4) {
+    const inX = e.axis === 'x' ? cx + e.sign * (edge - 0.55) : cx + t;
+    const inZ = e.axis === 'x' ? cz + t : cz + e.sign * (edge - 0.55);
+    if (Math.hypot(inX, inZ) > CFG.radius) continue;
+    const r = rnd();
+    if (r < 0.55 && bollards.count < 4000) {
+      vP.set(inX, CURB_H + 0.42, inZ); vS.set(1, 1, 1); m4.compose(vP, q0, vS);
+      bollards.setMatrixAt(bollards.count++, m4);
+    } else if (r > 0.88 && planters.count < 900) {
+      vP.set(inX, CURB_H + 0.28, inZ); vS.set(1, 1, 1); m4.compose(vP, q0, vS);
+      planters.setMatrixAt(planters.count++, m4);
+      vP.set(inX, CURB_H + 0.78, inZ); m4.compose(vP, q0, vS);
+      leaves.setMatrixAt(leaves.count++, m4);
+    }
+  }
+}
+for (const b of blockList) {
+  for (const e of [{ axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'z', sign: -1 }, { axis: 'z', sign: 1 }]) {
+    addKerbProps(b.cx, b.cz, e);
+  }
+}
+bollards.count = bollards.count; bollards.instanceMatrix.needsUpdate = true;
+planters.count = planters.count; planters.instanceMatrix.needsUpdate = true;
+leaves.count = leaves.count; leaves.instanceMatrix.needsUpdate = true;
+
 // ---------- buildings ------------------------------------------------------
 const facadeMats = FACADE_COLS.map((col) => {
   const t = tex(facadeTexture(col));

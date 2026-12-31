@@ -161,6 +161,21 @@ function paintWindows(g) {
     g.fillStyle = 'rgba(52,44,36,0.12)'; g.fillRect(x - 10, y + h + 6, w + 20, 10);     // dirt under sill
   }
 }
+
+function bandTexture() {
+  const [c, g] = cnv(256, 256);
+  g.fillStyle = '#9a8f7d'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    const v = 0.5 + Math.random() * 0.5;
+    g.fillStyle = 'rgba(' + (140 * v | 0) + ',' + (132 * v | 0) + ',' + (118 * v | 0) + ',0.35)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 5, 2 + Math.random() * 5);
+  }
+  g.fillStyle = 'rgba(70,64,56,0.5)'; g.fillRect(0, 246, 256, 10);      // skirting
+  g.fillStyle = 'rgba(48,44,40,0.55)'; g.fillRect(96, 118, 64, 138);    // shuttered doorway
+  for (let y = 122; y < 252; y += 8) { g.fillStyle = 'rgba(120,116,108,0.5)'; g.fillRect(98, y, 60, 3); }
+  return c;
+}
+
 function facadeTexture(wall) {
   const [c, g] = cnv(512, 512);
   g.fillStyle = wall; g.fillRect(0, 0, 512, 512);
@@ -218,7 +233,7 @@ function worldMapped(mat, tileX, tileY) {
          vec3 wp = (modelMatrix * vec4(position,1.0)).xyz;
          vec3 wn = normalize(mat3(modelMatrix) * normal);
        #endif
-       float ux = abs(wn.x) > abs(wn.z) ? wp.z : wp.x;
+       float ux = abs(wn.x) > abs(wn.z) ? (wn.x > 0.0 ? -wp.z : wp.z) : (wn.z > 0.0 ? wp.x : -wp.x);
        vec2 wuv = vec2(ux / ${tileX.toFixed(2)}, wp.y / ${tileY.toFixed(2)});
        vMapUv = wuv;
        #ifdef USE_NORMALMAP
@@ -356,13 +371,13 @@ function addAwning(cx, cz, w, d, rotY, outX, outZ, h) {
   const a = awnings[Math.floor(rnd() * awnings.length)];
   if (a.count >= 700) return;
   const aw = w * 0.72, ad = 1.5;
-  vP.set(cx + outX * (d / 2 + ad / 2 - 0.05), CURB_H + 3.18, cz + outZ * (d / 2 + ad / 2 - 0.05));
+  vP.set(cx + outX * (d / 2 + ad / 2 - 0.35), CURB_H + 3.12, cz + outZ * (d / 2 + ad / 2 - 0.35));
   vS.set(aw, 0.14, ad);
   m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
   a.setMatrixAt(a.count++, m4);
   // valance hanging from the awning lip
   if (a.count < 700) {
-    vP.set(cx + outX * (d / 2 + ad - 0.08), CURB_H + 2.92, cz + outZ * (d / 2 + ad - 0.08));
+    vP.set(cx + outX * (d / 2 + ad - 0.38), CURB_H + 2.86, cz + outZ * (d / 2 + ad - 0.38));
     vS.set(aw, 0.42, 0.08);
     m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(yAxis, rotY), vS);
     a.setMatrixAt(a.count++, m4);
@@ -441,7 +456,7 @@ const upper = facadeMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
 });
-const bandMat = new THREE.MeshStandardMaterial({ color: 0x9a9082, roughness: 0.95 });
+const bandMat = worldMapped(new THREE.MeshStandardMaterial({ map: tex(bandTexture()), color: 0xb0a693, roughness: 0.95 }), 4.0, 3.4);
 const lower = shopMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bandMat, CAP);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
@@ -656,6 +671,62 @@ for (const [wx, wz] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.36], [0.86, -1.3
 
 const carBody = bodyGroup;
 
+// ---------- parked cars along the kerbs ------------------------------------
+const PARK_MAX = 420;
+const parkBodyGeo = extrudeProfile(LOWER, 1.80, 0.035);
+const parkCabinGeo = extrudeProfile(CABIN, 1.62, 0.02);
+const parkMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.15, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.18 });
+const parkBodies = new THREE.InstancedMesh(parkBodyGeo, parkMat, PARK_MAX);
+const parkCabins = new THREE.InstancedMesh(parkCabinGeo, glassMat, PARK_MAX);
+const parkWheels = new THREE.InstancedMesh(wheelGeo, tyreMat, PARK_MAX * 4);
+parkBodies.castShadow = true; parkCabins.castShadow = true; parkWheels.castShadow = true;
+parkBodies.count = parkCabins.count = parkWheels.count = 0;
+world.add(parkBodies, parkCabins, parkWheels);
+const PARK_COLS = [0xb3202f, 0x1d2733, 0xd8d3c8, 0x2f4f6b, 0x6b6f72, 0x8d7f5f, 0x3d5b3a, 0x9c5a2c];
+const parkQ = new THREE.Quaternion();
+const parkCol = new THREE.Color();
+
+for (const b of blockList) {
+  for (const e of [{ axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'z', sign: -1 }, { axis: 'z', sign: 1 }]) {
+    if (parkBodies.count >= PARK_MAX) break;
+    const along = (e.axis === 'x' ? blockD : blockW) / 2;
+    const edge = (e.axis === 'x' ? blockW : blockD) / 2;
+    const rotY = e.axis === 'z'
+      ? (e.sign > 0 ? -Math.PI / 2 : Math.PI / 2)
+      : (e.sign < 0 ? 0 : Math.PI);
+    for (let t = -along + 5; t < along - 5; t += 11.5) {
+      if (parkBodies.count >= PARK_MAX) break;
+      if (rnd() > 0.42) continue;
+      const px = e.axis === 'x' ? b.cx + e.sign * (edge + 1.25) : b.cx + t;
+      const pz = e.axis === 'x' ? b.cz + t : b.cz + e.sign * (edge + 1.25);
+      if (Math.hypot(px, pz) > CFG.radius) continue;
+      parkQ.setFromAxisAngle(yAxis, rotY);
+      vP.set(px, 0, pz); vS.set(1, 1, 1);
+      m4.compose(vP, parkQ, vS);
+      parkBodies.setMatrixAt(parkBodies.count, m4);
+      parkCabins.setMatrixAt(parkCabins.count, m4);
+      parkBodies.setColorAt(parkBodies.count, parkCol.setHex(PARK_COLS[Math.floor(rnd() * PARK_COLS.length)]));
+      parkBodies.count++; parkCabins.count++;
+      for (const [wx, wz] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.36], [0.86, -1.36]]) {
+        const ox = wx * Math.cos(rotY) + wz * Math.sin(rotY);
+        const oz = -wx * Math.sin(rotY) + wz * Math.cos(rotY);
+        vP.set(px + ox, 0.35, pz + oz);
+        const wq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY)
+          .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+        m4.compose(vP, wq, vS);
+        parkWheels.setMatrixAt(parkWheels.count++, m4);
+      }
+      const hx = Math.abs(Math.cos(rotY)) * 0.95 + Math.abs(Math.sin(rotY)) * 2.25;
+      const hz = Math.abs(Math.sin(rotY)) * 0.95 + Math.abs(Math.cos(rotY)) * 2.25;
+      colliders.push({ x: px, z: pz, hx, hz });
+    }
+  }
+}
+parkBodies.instanceMatrix.needsUpdate = true;
+if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
+parkCabins.instanceMatrix.needsUpdate = true;
+parkWheels.instanceMatrix.needsUpdate = true;
+
 const car = {
   pos: new THREE.Vector3(0, 0, 0),
   heading: 0, speed: 0, steer: 0, brakeHold: 0,
@@ -664,7 +735,7 @@ const car = {
 // spawn on the right-hand lane of the nearest street, facing +Z
 function placeCar() {
   const ix = 0, z0 = 0;
-  car.pos.set(ix * CFG.blockX - CFG.laneW * 1.0, 0, z0 + 6);
+  car.pos.set(ix * CFG.blockX - CFG.laneW * 0.5, 0, z0 + 6);
   car.heading = 0;            // +Z ; right-hand lane is +X side of the centre line
   car.speed = 0;
 }

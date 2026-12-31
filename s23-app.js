@@ -644,30 +644,35 @@ function loftGeometry(sections, seg) {
 }
 
 const BODY_SECTIONS = [
-  { z: -2.15, w: 0.70, y0: 0.38, y1: 0.80, taper: 0.26 },
-  { z: -1.98, w: 0.87, y0: 0.34, y1: 0.88, taper: 0.16 },
-  { z: -1.66, w: 0.93, y0: 0.32, y1: 0.94, taper: 0.11 },
-  { z: -1.30, w: 0.95, y0: 0.32, y1: 0.99, taper: 0.10 },
-  { z: -0.60, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
-  { z:  0.20, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
-  { z:  0.95, w: 0.94, y0: 0.32, y1: 0.97, taper: 0.20 },
-  { z:  1.35, w: 0.94, y0: 0.32, y1: 0.92, taper: 0.10 },
-  { z:  1.72, w: 0.90, y0: 0.34, y1: 0.87, taper: 0.14 },
-  { z:  2.00, w: 0.81, y0: 0.36, y1: 0.81, taper: 0.24 },
-  { z:  2.15, w: 0.68, y0: 0.40, y1: 0.75, taper: 0.28 },
+  { z: -2.15, w: 0.74, y0: 0.44, y1: 0.84, taper: 0.24 },
+  { z: -1.98, w: 0.88, y0: 0.36, y1: 0.90, taper: 0.18 },
+  { z: -1.76, w: 0.92, y0: 0.34, y1: 0.94, taper: 0.14 },
+  { z: -1.60, w: 0.93, y0: 0.50, y1: 0.95, taper: 0.10 },
+  { z: -1.34, w: 0.94, y0: 0.64, y1: 0.97, taper: 0.06 },
+  { z: -1.08, w: 0.93, y0: 0.50, y1: 0.98, taper: 0.10 },
+  { z: -0.92, w: 0.94, y0: 0.34, y1: 0.99, taper: 0.16 },
+  { z: -0.30, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
+  { z:  0.45, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
+  { z:  0.95, w: 0.94, y0: 0.34, y1: 0.98, taper: 0.16 },
+  { z:  1.12, w: 0.93, y0: 0.50, y1: 0.96, taper: 0.10 },
+  { z:  1.36, w: 0.94, y0: 0.64, y1: 0.93, taper: 0.06 },
+  { z:  1.60, w: 0.92, y0: 0.50, y1: 0.90, taper: 0.10 },
+  { z:  1.76, w: 0.90, y0: 0.34, y1: 0.88, taper: 0.14 },
+  { z:  1.98, w: 0.84, y0: 0.38, y1: 0.83, taper: 0.20 },
+  { z:  2.15, w: 0.72, y0: 0.44, y1: 0.78, taper: 0.26 },
 ];
 const CABIN_SECTIONS = [
-  { z: -1.30, w: 0.68, y0: 1.00, y1: 1.08, taper: 0.06, n: 2.6 },
-  { z: -1.04, w: 0.75, y0: 1.00, y1: 1.24, taper: 0.05, n: 2.6 },
-  { z: -0.62, w: 0.79, y0: 1.00, y1: 1.45, taper: 0.05, n: 2.6 },
-  { z: -0.08, w: 0.80, y0: 1.00, y1: 1.48, taper: 0.05, n: 2.6 },
-  { z:  0.46, w: 0.76, y0: 1.00, y1: 1.38, taper: 0.05, n: 2.6 },
-  { z:  0.84, w: 0.69, y0: 1.00, y1: 1.08, taper: 0.06, n: 2.6 },
+  { z: -1.55, w: 0.64, y0: 0.99, y1: 1.05, taper: 0.06, n: 2.6 },
+  { z: -1.22, w: 0.74, y0: 0.99, y1: 1.22, taper: 0.05, n: 2.6 },
+  { z: -0.80, w: 0.78, y0: 0.99, y1: 1.41, taper: 0.05, n: 2.6 },
+  { z: -0.10, w: 0.79, y0: 0.99, y1: 1.47, taper: 0.05, n: 2.6 },
+  { z:  0.50, w: 0.77, y0: 0.99, y1: 1.40, taper: 0.05, n: 2.6 },
+  { z:  0.98, w: 0.68, y0: 0.99, y1: 1.06, taper: 0.06, n: 2.6 },
 ];
 const ROOF_SECTIONS = [
-  { z: -0.78, w: 0.73, y0: 1.34, y1: 1.41, taper: 0.03, n: 3.4 },
-  { z: -0.10, w: 0.78, y0: 1.42, y1: 1.495, taper: 0.03, n: 3.4 },
-  { z:  0.56, w: 0.72, y0: 1.32, y1: 1.39, taper: 0.03, n: 3.4 },
+  { z: -1.00, w: 0.73, y0: 1.28, y1: 1.43, taper: 0.03, n: 3.4 },
+  { z: -0.10, w: 0.79, y0: 1.40, y1: 1.485, taper: 0.03, n: 3.4 },
+  { z:  0.62, w: 0.71, y0: 1.28, y1: 1.42, taper: 0.03, n: 3.4 },
 ];
 
 function bodyAt(z) {
@@ -714,10 +719,10 @@ intake.position.set(0, 0.33, 2.05);
 bodyGroup.add(intake);
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.17, 0.05), chromeMat);
-  hlHousing.position.set(sx * 0.44, 0.72, 2.02);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.03), lampMatF);
-  lens.position.set(sx * 0.44, 0.72, 2.045);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.18, 0.06), trimMat);
+  hlHousing.position.set(sx * 0.45, 0.70, 2.00);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.13, 0.03), lampMatF);
+  lens.position.set(sx * 0.45, 0.70, 2.03);
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
   tl.position.set(sx * 0.52, 0.78, -2.02);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -738,15 +743,28 @@ bodyGroup.add(plate, exhaust);
 
 // wheels sit inside the arches
 const wheels = [];
-const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.20, 20);
-const rimGeo = new THREE.CylinderGeometry(0.205, 0.205, 0.21, 14);
-const hubGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10);
+function rimTexture() {
+  const [c, g] = cnv(128, 128);
+  g.fillStyle = '#141619'; g.fillRect(0, 0, 128, 128);
+  g.translate(64, 64);
+  g.fillStyle = '#c6ccd3';
+  for (let i = 0; i < 5; i++) { g.rotate((Math.PI * 2) / 5); g.fillRect(-8, 10, 16, 48); }
+  g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fillStyle = '#d9dee3'; g.fill();
+  g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fillStyle = '#2b2f33'; g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.22, 20);
+const rimGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.225, 16);
+const faceGeo = new THREE.CircleGeometry(0.215, 18);
+const faceMat = new THREE.MeshStandardMaterial({ map: rimTexture(), roughness: 0.35, metalness: 0.75 });
 for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
   w.rotation.z = Math.PI / 2; w.position.set(wx, 0.345, wz); w.castShadow = true;
   const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.z = Math.PI / 2;
-  const hub = new THREE.Mesh(hubGeo, chromeMat); hub.rotation.z = Math.PI / 2;
-  w.add(rim, hub);
+  const face = new THREE.Mesh(faceGeo, faceMat);
+  face.position.x = (wx > 0 ? 1 : -1) * 0.113;
+  face.rotation.y = (wx > 0 ? 1 : -1) * Math.PI / 2;
+  w.add(rim, face);
   carRoot.add(w); wheels.push(w);
 }
 // soft contact shadow

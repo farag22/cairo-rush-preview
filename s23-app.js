@@ -693,14 +693,50 @@ const body = new THREE.Mesh(loftGeometry(BODY_SECTIONS, 20), paintMat);
 body.castShadow = true; body.receiveShadow = true;
 bodyGroup.add(body);
 
-const cabin = new THREE.Mesh(loftGeometry(CABIN_SECTIONS, 16), glassMat);
-cabin.castShadow = true;
-bodyGroup.add(cabin);
+// glass split into three panes with painted frames between them
+const GLASS_REAR = [
+  { z: -1.45, w: 0.57, y0: 1.00, y1: 1.10, taper: 0.05, n: 4.0 },
+  { z: -1.20, w: 0.665, y0: 1.00, y1: 1.30, taper: 0.04, n: 4.0 },
+  { z: -0.90, w: 0.705, y0: 1.00, y1: 1.415, taper: 0.03, n: 4.0 },
+];
+const GLASS_SIDE = [
+  { z: -0.86, w: 0.706, y0: 1.00, y1: 1.4125, taper: 0.03, n: 4.0 },
+  { z: -0.10, w: 0.72,  y0: 1.00, y1: 1.445, taper: 0.03, n: 4.0 },
+  { z:  0.41, w: 0.701, y0: 1.00, y1: 1.4137, taper: 0.03, n: 4.0 },
+];
+const GLASS_FRONT = [
+  { z: 0.49, w: 0.695, y0: 1.00, y1: 1.393, taper: 0.03, n: 4.0 },
+  { z: 0.80, w: 0.63,  y0: 1.00, y1: 1.22,  taper: 0.04, n: 4.0 },
+  { z: 0.98, w: 0.55,  y0: 1.00, y1: 1.06,  taper: 0.05, n: 4.0 },
+];
+for (const GS of [GLASS_REAR, GLASS_SIDE, GLASS_FRONT]) {
+  const pane = new THREE.Mesh(loftGeometry(GS, 12), glassMat);
+  pane.castShadow = true;
+  bodyGroup.add(pane);
+}
+// painted frames in the two seams
+const FRAME_C = [
+  { z: -0.92, w: 0.711, y0: 1.00, y1: 1.419, taper: 0.03, n: 4.0 },
+  { z: -0.84, w: 0.712, y0: 1.00, y1: 1.416, taper: 0.03, n: 4.0 },
+];
+const FRAME_A = [
+  { z: 0.43, w: 0.706, y0: 1.00, y1: 1.406, taper: 0.03, n: 4.0 },
+  { z: 0.47, w: 0.704, y0: 1.00, y1: 1.400, taper: 0.03, n: 4.0 },
+];
+for (const FS of [FRAME_C, FRAME_A]) {
+  const fr = new THREE.Mesh(loftGeometry(FS, 10), paintMat);
+  fr.castShadow = true;
+  bodyGroup.add(fr);
+}
 
 const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
+  const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.435, 0.052), paintMat);
+  bPillar.position.set(sx * 0.353, 1.212, -0.18);
+  bPillar.castShadow = true;
+  bodyGroup.add(bPillar);
   const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.52, 0.05), paintMat);
   aPillar.position.set(sx * 0.336, 1.205, 0.475);
   aPillar.rotation.x = -0.55;

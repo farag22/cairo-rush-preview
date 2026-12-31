@@ -671,8 +671,7 @@ const CABIN_SECTIONS = [
   { z:  0.98, w: 0.55, y0: 1.00, y1: 1.07, taper: 0.05, n: 4.0 },
 ];
 const ROOF_SECTIONS = [
-  { z: -1.13, w: 0.663, y0: 1.33, y1: 1.395, taper: 0.02, n: 4.0 },
-  { z: -1.05, w: 0.685, y0: 1.40, y1: 1.455, taper: 0.02, n: 4.0 },
+  { z: -0.95, w: 0.688, y0: 1.40, y1: 1.452, taper: 0.02, n: 4.0 },
   { z: -0.10, w: 0.712, y0: 1.44, y1: 1.495, taper: 0.02, n: 4.0 },
   { z:  0.38, w: 0.688, y0: 1.40, y1: 1.452, taper: 0.02, n: 4.0 },
 ];
@@ -702,10 +701,7 @@ bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
   const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.055), paintMat);
   bPillar.position.set(sx * 0.715, 1.19, -0.12);
-  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.30, 0.05), paintMat);
-  aPillar.position.set(sx * 0.645, 1.20, 0.62);
-  aPillar.rotation.x = -0.52;
-  bodyGroup.add(bPillar, aPillar);
+  bodyGroup.add(bPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles

@@ -589,7 +589,7 @@ const carRoot = new THREE.Group();
 scene.add(carRoot);
 
 const paintMat = new THREE.MeshPhysicalMaterial({ color: 0x9c1523, roughness: 0.24, metalness: 0.35, clearcoat: 1.0, clearcoatRoughness: 0.10, envMapIntensity: 1.05 });
-const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0a1017, roughness: 0.05, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.25 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x16222e, roughness: 0.06, metalness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.6 });
 const tyreMat  = new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.96, metalness: 0.0 });
 const rimMat   = new THREE.MeshStandardMaterial({ color: 0xb9bfc6, roughness: 0.24, metalness: 0.95, envMapIntensity: 1.1 });
 const trimMat  = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55, metalness: 0.35 });
@@ -670,9 +670,11 @@ const CABIN_SECTIONS = [
   { z:  0.98, w: 0.68, y0: 0.99, y1: 1.06, taper: 0.06, n: 2.6 },
 ];
 const ROOF_SECTIONS = [
-  { z: -1.00, w: 0.73, y0: 1.28, y1: 1.43, taper: 0.03, n: 3.4 },
-  { z: -0.10, w: 0.79, y0: 1.40, y1: 1.485, taper: 0.03, n: 3.4 },
-  { z:  0.62, w: 0.71, y0: 1.28, y1: 1.42, taper: 0.03, n: 3.4 },
+  { z: -1.28, w: 0.67, y0: 1.10, y1: 1.20, taper: 0.04, n: 3.0 },
+  { z: -1.02, w: 0.74, y0: 1.22, y1: 1.44, taper: 0.04, n: 3.0 },
+  { z: -0.10, w: 0.795, y0: 1.31, y1: 1.485, taper: 0.04, n: 3.0 },
+  { z:  0.52, w: 0.775, y0: 1.24, y1: 1.42, taper: 0.04, n: 3.0 },
+  { z:  0.92, w: 0.70, y0: 1.02, y1: 1.10, taper: 0.05, n: 3.0 },
 ];
 
 function bodyAt(z) {
@@ -719,10 +721,12 @@ intake.position.set(0, 0.33, 2.05);
 bodyGroup.add(intake);
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.18, 0.06), trimMat);
-  hlHousing.position.set(sx * 0.45, 0.70, 2.00);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.13, 0.03), lampMatF);
-  lens.position.set(sx * 0.45, 0.70, 2.03);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.20, 0.07), trimMat);
+  hlHousing.position.set(sx * 0.44, 0.70, 1.99);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.04), chromeMat);
+  bezel.position.set(sx * 0.44, 0.70, 2.025);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, 0.03), lampMatF);
+  lens.position.set(sx * 0.44, 0.70, 2.045);
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
   tl.position.set(sx * 0.52, 0.78, -2.02);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -733,7 +737,7 @@ for (const sx of [-1, 1]) {
   arm.position.set(sx * 0.80, 0.99, 0.62);
   const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.10, 0.12), trimMat);
   mirror.position.set(sx * 0.90, 0.99, 0.64);
-  bodyGroup.add(hlHousing, lens, tl, handle, handle2, arm, mirror);
+  bodyGroup.add(hlHousing, bezel, lens, tl, handle, handle2, arm, mirror);
 }
 const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
 plate.position.set(0, 0.56, -2.20);

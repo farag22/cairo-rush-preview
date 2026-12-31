@@ -140,7 +140,8 @@ function pavementTexture() {
 }
 
 // upper facade: plaster + window grid (world-mapped, 3.2 m floor pitch)
-const FACADE_COLS = ['#cdbfa6', '#b9ac93', '#d8cbb2', '#a89b86', '#c6b49b', '#b0a48f'];
+const FACADE_COLS = ['#d7c9ad', '#c4b295', '#b06a52', '#9a6248', '#b9bcc0',
+  '#e6e2d8', '#c2a86a', '#a9b49a', '#cbb3a4', '#8f9aa3'];
 function paintWindows(g) {
   // one floor per texture tile: 2 windows side by side, 3.2 m pitch
   const cols = 2, rows = 1;
@@ -192,14 +193,27 @@ function facadeTexture(wall) {
 }
 
 // ground-floor shopfront band (3.4 m tall): glass, shutter, coloured sign
+// bg, fg, board x/width/height inside the 512 texture, font size
 const SHOP_SIGNS = [
-  ['#1b3a5c', '#f3e6c8'], ['#6b2418', '#f7e7c4'], ['#0f5132', '#eafaf1'],
-  ['#3d2b1f', '#f5deb3'], ['#5a1e3c', '#ffe9d6'], ['#1c1c22', '#d8e6ff'],
+  ['#1b3a5c', '#f3e6c8', 0, 512, 96, 56],
+  ['#6b2418', '#f7e7c4', 40, 300, 84, 44],
+  ['#0f5132', '#eafaf1', 120, 390, 104, 58],
+  ['#3d2b1f', '#f5deb3', 0, 512, 72, 44],
+  ['#5a1e3c', '#ffe9d6', 200, 300, 96, 46],
+  ['#1c1c22', '#d8e6ff', 0, 512, 110, 60],
+  ['#7a3b12', '#ffe9c2', 60, 380, 88, 48],
+  ['#123f4a', '#e6fbff', 150, 360, 78, 42],
+  ['#4a1f4f', '#ffe6fb', 0, 512, 90, 50],
+  ['#2b4a1f', '#f0ffe0', 90, 330, 100, 52],
+  ['#8a6a12', '#fffbe0', 0, 512, 80, 46],
+  ['#20242c', '#ffd9a8', 180, 330, 92, 48],
 ];
-const SHOP_NAMES = ['كافيه النيل', 'مخبز الأمل', 'صيدلية النور', 'بقالة السوق', 'مطعم الشرق', 'حلاق الأسمر'];
+const SHOP_NAMES = ['كافيه النيل', 'مخبز الأمل', 'صيدلية النور', 'بقالة السوق', 'مطعم الشرق', 'حلاق الأسمر',
+  'ورشة الحداد', 'عصير القصب', 'مكتبة المعرفة', 'فطاطري التحرير', 'بوتيك هدى', 'مخازن النور'];
 function shopTexture(i) {
   const [c, g] = cnv(512, 512);
-  const [bg, fg] = SHOP_SIGNS[i % SHOP_SIGNS.length];
+  const sg = SHOP_SIGNS[i % SHOP_SIGNS.length];
+  const bg = sg[0], fg = sg[1];
   g.fillStyle = '#9c9284'; g.fillRect(0, 0, 512, 512);
   // glass band
   const gy = 250;
@@ -213,11 +227,11 @@ function shopTexture(i) {
   for (let i2 = 1; i2 < 4; i2++) g.fillRect(14 + (484 / 4) * i2 - 3, gy, 6, 262);
   g.fillStyle = 'rgba(18,22,26,0.9)'; g.fillRect(228, gy + 96, 58, 166);   // doorway
   // sign board
-  g.fillStyle = bg; g.fillRect(0, 150, 512, 100);
-  g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 4; g.strokeRect(3, 153, 506, 94);
-  g.fillStyle = fg; g.font = 'bold 58px system-ui, "Segoe UI", Tahoma, sans-serif';
+  g.fillStyle = bg; g.fillRect(sg[2], 150, sg[3], sg[4]);
+  g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 4; g.strokeRect(sg[2] + 3, 153, sg[3] - 6, sg[4] - 6);
+  g.fillStyle = fg; g.font = 'bold ' + sg[5] + 'px system-ui, "Segoe UI", Tahoma, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], 256, 202);
+  g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], sg[2] + sg[3] / 2, 150 + sg[4] / 2 + 2);
   // awning strip
   g.fillStyle = bg; g.globalAlpha = 0.9; g.fillRect(0, 244, 512, 10); g.globalAlpha = 1;
   return c;
@@ -453,6 +467,38 @@ bollards.count = bollards.count; bollards.instanceMatrix.needsUpdate = true;
 planters.count = planters.count; planters.instanceMatrix.needsUpdate = true;
 leaves.count = leaves.count; leaves.instanceMatrix.needsUpdate = true;
 
+// ---------- merged flat-shaded boxes: [cx,cy,cz,w,h,d,taperTop]
+function partsGeo(list) {
+  const pos = [], nor = [];
+  const tri = (a, b, c, cx, cy, cz) => {
+    let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const mx = (a[0] + b[0] + c[0]) / 3 - cx, my = (a[1] + b[1] + c[1]) / 3 - cy, mz = (a[2] + b[2] + c[2]) / 3 - cz;
+    if (nx * mx + ny * my + nz * mz < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
+    for (const q of [a, b, c]) { pos.push(q[0], q[1], q[2]); nor.push(nx, ny, nz); }
+  };
+  for (const bx of list) {
+    const cx = bx[0], cy = bx[1], cz = bx[2], w = bx[3], h = bx[4], d = bx[5];
+    const k = bx[6] === undefined ? 1 : bx[6];
+    const hw = w / 2, hh = h / 2, hd = d / 2, tw = hw * k, td = hd * k;
+    const b = [[cx - hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz - hd], [cx + hw, cy - hh, cz + hd], [cx - hw, cy - hh, cz + hd]];
+    const t = [[cx - tw, cy + hh, cz - td], [cx + tw, cy + hh, cz - td], [cx + tw, cy + hh, cz + td], [cx - tw, cy + hh, cz + td]];
+    tri(b[0], b[1], t[1], cx, cy, cz); tri(b[0], t[1], t[0], cx, cy, cz);
+    tri(b[1], b[2], t[2], cx, cy, cz); tri(b[1], t[2], t[1], cx, cy, cz);
+    tri(b[2], b[3], t[3], cx, cy, cz); tri(b[2], t[3], t[2], cx, cy, cz);
+    tri(b[3], b[0], t[0], cx, cy, cz); tri(b[3], t[0], t[3], cx, cy, cz);
+    tri(t[0], t[1], t[2], cx, cy, cz); tri(t[0], t[2], t[3], cx, cy, cz);
+    tri(b[3], b[2], b[1], cx, cy, cz); tri(b[3], b[1], b[0], cx, cy, cz);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
 // ---------- buildings ------------------------------------------------------
 const facadeMats = FACADE_COLS.map((col) => {
   const t = tex(facadeTexture(col));
@@ -460,13 +506,13 @@ const facadeMats = FACADE_COLS.map((col) => {
 });
 function shopGlowTexture(i) {
   const [c, g] = cnv(512, 512);
-  const [bg, fg] = SHOP_SIGNS[i % SHOP_SIGNS.length];
+  const sg = SHOP_SIGNS[i % SHOP_SIGNS.length];
   g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
   // only the sign board lights up, in the shop's own colours
-  g.fillStyle = bg; g.fillRect(0, 150, 512, 100);
-  g.fillStyle = fg; g.font = 'bold 58px system-ui, "Segoe UI", Tahoma, sans-serif';
+  g.fillStyle = sg[0]; g.fillRect(sg[2], 150, sg[3], sg[4]);
+  g.fillStyle = sg[1]; g.font = 'bold ' + sg[5] + 'px system-ui, "Segoe UI", Tahoma, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], 256, 202);
+  g.fillText(SHOP_NAMES[i % SHOP_NAMES.length], sg[2] + sg[3] / 2, 150 + sg[4] / 2 + 2);
   return c;
 }
 const shopMats = SHOP_SIGNS.map((_, i) => {
@@ -481,7 +527,9 @@ const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a8377, roughness: 0.9
 const CAP = 1400;
 const upper = facadeMats.map((m) => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, CAP);
-  im.castShadow = true; im.receiveShadow = true; im.count = 0; world.add(im); return im;
+  im.castShadow = true; im.receiveShadow = true; im.count = 0;
+  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3);
+  world.add(im); return im;
 });
 const bandMat = worldMapped(new THREE.MeshStandardMaterial({ map: tex(bandTexture()), color: 0x9a9082, roughness: 0.95 }), 4.0, 3.4);
 const lower = shopMats.map((m) => {
@@ -497,11 +545,93 @@ const ROOFCAP = CAP * 4;
 const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), roofMat, ROOFCAP);
 roofs.castShadow = true; roofs.count = 0; world.add(roofs);
 
+// ---------- facade detail: balconies, window shades, AC units, roof dishes
+const cTmp = new THREE.Color();
+const BAL_COLS = [0xe9e5da, 0xd9d3c5, 0xcac3b3, 0xbab3a3, 0xf0ede4, 0xd3c9b5];
+const SHADE_COLS = [0x8a3b2a, 0x2f4a6b, 0x3f5d33, 0x6b5a2a, 0x4a4a52, 0xa86a3a];
+const detailGeo = {
+  balcony: partsGeo([
+    [0, 0.00, 0.42, 2.20, 0.14, 0.95],
+    [0, 0.50, 0.86, 2.20, 0.80, 0.07],
+    [-1.06, 0.50, 0.42, 0.08, 0.80, 0.95],
+    [1.06, 0.50, 0.42, 0.08, 0.80, 0.95],
+  ]),
+  shade: partsGeo([[0, 0, 0, 1.30, 0.07, 0.62]]),
+  ac: partsGeo([[0, 0, 0, 0.72, 0.46, 0.34]]),
+  dish: partsGeo([[0, 0.12, 0, 0.55, 0.06, 0.55], [0, -0.30, -0.10, 0.07, 0.72, 0.07]]),
+};
+function mkDetail(geo, cap) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.04 });
+  const im = new THREE.InstancedMesh(geo, m, cap);
+  im.castShadow = false; im.receiveShadow = true; im.count = 0;
+  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
+  world.add(im);
+  return im;
+}
+const balconies = mkDetail(detailGeo.balcony, 1500);
+const shades = mkDetail(detailGeo.shade, 1400);
+const acUnits = mkDetail(detailGeo.ac, 1600);
+const dishes = mkDetail(detailGeo.dish, 500);
+
 const colliders = [];   // AABB list for the car
+
+function addFacadeDetail(cx, cz, w, d, h, rotY, outX, outZ) {
+  const faceYaw = Math.atan2(outX, outZ);
+  const qF = new THREE.Quaternion().setFromAxisAngle(yAxis, faceYaw);
+  const tanX = -outZ, tanZ = outX;
+  const faceX = cx + outX * (d / 2), faceZ = cz + outZ * (d / 2);
+  const floors = Math.max(1, Math.floor((h - 3.4) / 3.2));
+  const col = (arr) => arr[(rnd() * arr.length) | 0];
+  const one = new THREE.Vector3(1, 1, 1);
+  const qTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.38);
+  // balconies: roughly half the floors, random length and position
+  for (let f = 1; f < floors && balconies.count < 1500; f++) {
+    if (rnd() > 0.5) continue;
+    const bw = 1.6 + rnd() * 0.9;
+    const u = (rnd() - 0.5) * Math.max(0.4, w - bw - 1.2);
+    vP.set(faceX + tanX * u + outX * 0.03, CURB_H + 3.4 + f * 3.2, faceZ + tanZ * u + outZ * 0.03);
+    vS.set(bw / 2.2, 1, 1);
+    m4.compose(vP, qF, vS);
+    balconies.setMatrixAt(balconies.count, m4);
+    balconies.setColorAt(balconies.count, cTmp.setHex(col(BAL_COLS)));
+    balconies.count++;
+  }
+  // window shades above some floors
+  for (let f = 1; f < floors && shades.count < 1400; f++) {
+    if (rnd() > 0.42) continue;
+    const u = (rnd() - 0.5) * Math.max(0.4, w - 2.4);
+    vP.set(faceX + tanX * u + outX * 0.32, CURB_H + 3.4 + f * 3.2 + 2.55, faceZ + tanZ * u + outZ * 0.32);
+    m4.compose(vP, qF.clone().multiply(qTilt), one);
+    shades.setMatrixAt(shades.count, m4);
+    shades.setColorAt(shades.count, cTmp.setHex(col(SHADE_COLS)));
+    shades.count++;
+  }
+  // split AC units
+  const nac = 1 + (rnd() < 0.55 ? 1 : 0);
+  for (let k = 0; k < nac && acUnits.count < 1600; k++) {
+    const f = 1 + Math.floor(rnd() * Math.max(1, floors - 1));
+    const u = (rnd() - 0.5) * Math.max(0.4, w - 1.8);
+    vP.set(faceX + tanX * u + outX * 0.19, CURB_H + 3.4 + f * 3.2 + 1.05, faceZ + tanZ * u + outZ * 0.19);
+    m4.compose(vP, qF, one);
+    acUnits.setMatrixAt(acUnits.count, m4);
+    acUnits.setColorAt(acUnits.count, cTmp.setHex(0xd6d4cc));
+    acUnits.count++;
+  }
+  // satellite dish on some roofs
+  if (rnd() < 0.45 && dishes.count < 500) {
+    const u = (rnd() - 0.5) * Math.max(0.4, w - 1.6);
+    vP.set(cx + tanX * u + outX * (d / 2 - 1.0), CURB_H + h + 0.55, cz + tanZ * u + outZ * (d / 2 - 1.0));
+    m4.compose(vP, qF, one);
+    dishes.setMatrixAt(dishes.count, m4);
+    dishes.setColorAt(dishes.count, cTmp.setHex(0xc2c5c9));
+    dishes.count++;
+  }
+}
 
 function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   const ui = variant % upper.length;
-  const u = upper[ui], l = lower[ui];
+  const si = Math.floor(rnd() * lower.length);
+  const u = upper[ui], l = lower[si];
   if (u.count >= CAP || l.count >= CAP) return;
   const groundY = CURB_H;
   const lowerH = 3.4;
@@ -510,7 +640,7 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
   l.setMatrixAt(l.count++, m4);
   // shopfront plane on the street-facing side (correct text orientation)
-  const fr = fronts[ui];
+  const fr = fronts[si];
   if (fr.count < CAP) {
     const yaw = rotY;
     vP.set(cx + outX * (d / 2 + 0.02), groundY + lowerH / 2, cz + outZ * (d / 2 + 0.02));
@@ -523,7 +653,10 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   const upH = h - lowerH;
   vP.set(cx, groundY + lowerH + upH / 2, cz); vS.set(w, upH, d);
   m4.compose(vP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), vS);
-  u.setMatrixAt(u.count++, m4);
+  u.setMatrixAt(u.count, m4);
+  const tint = 0.86 + rnd() * 0.26;
+  u.setColorAt(u.count, cTmp.setRGB(Math.min(1.2, tint * (0.97 + rnd() * 0.07)), tint, Math.min(1.2, tint * (0.93 + rnd() * 0.09))));
+  u.count++;
   // roof slab + parapet
   if (roofs.count < ROOFCAP) {
     vP.set(cx, groundY + h + 0.12, cz); vS.set(w + 0.5, 0.24, d + 0.5);
@@ -532,6 +665,7 @@ function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
   }
   addAwning(cx, cz, w, d, rotY, outX, outZ, h);
   addRoofClutter(cx, cz, w, d, rotY, h);
+  addFacadeDetail(cx, cz, w, d, h, rotY, outX, outZ);
 
   // collider (axis aligned enough for our grid)
   const hw = (Math.abs(Math.cos(rotY)) * w + Math.abs(Math.sin(rotY)) * d) / 2;
@@ -554,7 +688,7 @@ for (const b of blockList) {
       if (t + w > span / 2) w = span / 2 - t;  // last unit is trimmed to the block edge
       if (w < 4.5) break;
       const d = 9 + rnd() * 8;                 // depth into the block
-      const h = 11 + rnd() * 15;               // 4-8 floors
+      const h = 10.5 + rnd() * 21;             // 3-8 floors
       const centre = t + w / 2;
       let x, z, rotY;
       if (e.axis === 'x') {
@@ -567,12 +701,13 @@ for (const b of blockList) {
         rotY = 0;
       }
       const oX = e.axis === 'x' ? e.sign : 0, oZ = e.axis === 'z' ? e.sign : 0;
-      if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * 6), rotY, oX, oZ);
+      if (Math.hypot(x, z) < CFG.radius + 40) pushBuilding(x, z, w, d, h, Math.floor(rnd() * facadeMats.length), rotY, oX, oZ);
       t += w + 0.9 + rnd() * 1.7;
     }
   }
 }
-for (const im of upper) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
+for (const im of upper) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+for (const im of [balconies, shades, acUnits, dishes]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
 for (const im of lower) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
 for (const im of fronts) { im.count = im.count; im.instanceMatrix.needsUpdate = true; }
 roofs.count = roofs.count; roofs.instanceMatrix.needsUpdate = true;
@@ -1552,7 +1687,7 @@ const TL = (() => {
 
 // ---------- pedestrians: low-poly humans, 2 LODs, walking the pavements
 const PEDS = (() => {
-  const N = 200;
+  const N = 0;   // pedestrians stay off until they read as people at arm's length
   const SKIN = [0xc99a72, 0xb07b52, 0x8a5a38, 0xd9b08c, 0xa8703f, 0xe0bb96];
   const SHIRT = [0x2f4a6b, 0x6b2f3a, 0x454b55, 0x8a7a5a, 0x1f5c4a, 0x7a4a8a, 0xd8d2c4, 0x33383f,
     0xa8562f, 0x30506b, 0xb8c4d0, 0x5b6b7a, 0xe2e6ea, 0x7d3b2f, 0x2b3f2f, 0x9aa7b4];

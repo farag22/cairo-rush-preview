@@ -1118,7 +1118,9 @@ function updateCar(dt) {
   }
   car.speed = Math.max(-6, Math.min(MAX_SPEED, car.speed));
 
-  const turnRate = 1.9 * Math.min(1, Math.abs(car.speed) / 12) * Math.sign(car.speed || 1);
+  const sp = Math.abs(car.speed);
+  const grip = 1 / (1 + sp * 0.055);            // less steering lock as speed climbs
+  const turnRate = 2.05 * Math.min(1, sp / 9) * grip * Math.sign(car.speed || 1);
   car.heading -= car.steer * turnRate * dt;
 
   const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
@@ -1130,15 +1132,24 @@ function updateCar(dt) {
 
   carRoot.position.set(car.pos.x, 0, car.pos.z);
   carRoot.rotation.y = car.heading;
-  carBody.rotation.z = -car.steer * 0.035;
+  car.acc = car.acc === undefined ? 0 : car.acc;
+  const inst = (car.speed - (car.prevSpeed === undefined ? car.speed : car.prevSpeed)) / Math.max(dt, 1e-3);
+  car.prevSpeed = car.speed;
+  car.acc += (inst - car.acc) * Math.min(1, dt * 6);
+  carBody.rotation.z = -car.steer * (0.022 + 0.040 * Math.min(1, Math.abs(car.speed) / 30));
+  carBody.rotation.x = Math.max(-0.05, Math.min(0.05, -car.acc * 0.0038));
   const spin = car.speed * dt / 0.34;
   for (const w of wheels) w.rotation.x += spin;
 
   // camera chase
-  const camDist = 9.4, camH = 3.8;
-  const cx = car.pos.x - fx * camDist, cz = car.pos.z - fz * camDist;
-  camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 6));
-  camera.lookAt(car.pos.x + fx * 8, 1.35, car.pos.z + fz * 8);
+  const r = Math.min(1, Math.abs(car.speed) / 38);
+  const camDist = 9.4 + 1.7 * r, camH = 3.8 + 0.55 * r;
+  const cx = car.pos.x - fx * camDist - Math.cos(car.heading) * car.steer * 0.5;
+  const cz = car.pos.z - fz * camDist + Math.sin(car.heading) * car.steer * 0.5;
+  camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 5));
+  camera.lookAt(car.pos.x + fx * (8 + 3 * r), 1.35, car.pos.z + fz * (8 + 3 * r));
+  const fovT = 62 + 11 * r;
+  if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
 
   sun.position.set(car.pos.x - 38 * DAYNIGHT.side, 240 * DAYNIGHT.elev, car.pos.z + 32 * DAYNIGHT.side);
   sun.target.position.set(car.pos.x, 0, car.pos.z);

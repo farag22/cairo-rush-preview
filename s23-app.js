@@ -1101,7 +1101,7 @@ function updateCar(dt) {
   camera.position.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, dt * 6));
   camera.lookAt(car.pos.x + fx * 8, 1.35, car.pos.z + fz * 8);
 
-  sun.position.set(car.pos.x - 38, 240, car.pos.z + 32);
+  sun.position.set(car.pos.x - 38 * DAYNIGHT.side, 240 * DAYNIGHT.elev, car.pos.z + 32 * DAYNIGHT.side);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));
@@ -1243,6 +1243,33 @@ const PEDS = (() => {
   };
 })();
 
+
+// ---------- slow day/night cycle (8 min); starts exactly on the approved daytime look
+const DAYNIGHT = (() => {
+  const CYCLE = 480;
+  let t = 0;
+  const dayTop = new THREE.Color(0x3f7fbf), dayBot = new THREE.Color(0xf0cfa8), dayFog = new THREE.Color(0xdcc0a4);
+  const duskTop = new THREE.Color(0x2a3d63), duskBot = new THREE.Color(0xe08a4a), duskFog = new THREE.Color(0xc08a68);
+  const nightTop = new THREE.Color(0x050a18), nightBot = new THREE.Color(0x14203a), nightFog = new THREE.Color(0x0e1626);
+  const daySun = new THREE.Color(0xffe8c8), duskSun = new THREE.Color(0xff9a55), nightSun = new THREE.Color(0x3a4f7a);
+  const c1 = new THREE.Color(), c2 = new THREE.Color();
+  const api = { elev: 1, side: 1, f: 1 };
+  api.update = (dt) => {
+    t = (t + dt) % CYCLE;
+    const f = 0.5 + 0.5 * Math.cos((t / CYCLE) * Math.PI * 2);
+    const dusk = Math.max(0, 1 - Math.abs(f - 0.45) * 3.2);
+    api.f = f; api.elev = 0.35 + 0.65 * f; api.side = 0.5 + 0.5 * f;
+    sun.intensity = 0.22 + 1.88 * f;
+    c1.copy(nightSun).lerp(daySun, f);
+    sun.color.copy(c1).lerp(duskSun, dusk * 0.75);
+    hemi.intensity = 0.22 + 1.63 * f;
+    c1.copy(nightTop).lerp(dayTop, f); skyMat.uniforms.top.value.copy(c1).lerp(duskTop, dusk * 0.6);
+    c2.copy(nightBot).lerp(dayBot, f); skyMat.uniforms.bot.value.copy(c2).lerp(duskBot, dusk * 0.8);
+    c1.copy(nightFog).lerp(dayFog, f); scene.fog.color.copy(c1).lerp(duskFog, dusk * 0.7);
+  };
+  return api;
+})();
+
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -1250,6 +1277,7 @@ function tick(now) {
   updateTraffic(dt);
   TL.update(dt);
   PEDS.update(dt, car.pos.x, car.pos.z);
+  DAYNIGHT.update(dt);
   renderer.render(scene, camera);
   acc += dt; frames++;
   if (acc > 0.5) { fps = frames / acc; acc = 0; frames = 0; const f = document.getElementById('fps'); if (f) f.textContent = Math.round(fps) + ' fps'; adaptQuality(0.5, fps); }
@@ -1348,7 +1376,7 @@ async function upgradeAssets() {
   } catch (e) { /* optional */ }
 }
 
-window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS };
+window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, aiCars, PEDS, DAYNIGHT };
 upgradeAssets();
 window.__info = () => ({
   calls: renderer.info.render.calls,

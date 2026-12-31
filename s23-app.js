@@ -366,7 +366,7 @@ const awnings = awningCols.map((c) => {
 });
 const tankMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.55, metalness: 0.35 });
 const tanks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.85, 1.7, 10), tankMat, 900);
-tanks.castShadow = true; tanks.count = 0; world.add(tanks);
+tanks.castShadow = false; tanks.count = 0; world.add(tanks);
 const bulkMat = new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.95 });
 const bulkheads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bulkMat, 900);
 bulkheads.castShadow = true; bulkheads.count = 0; world.add(bulkheads);
@@ -412,13 +412,13 @@ function addRoofClutter(cx, cz, w, d, rotY, h) {
 // ---------- kerbside props: bollards, planters, bins -----------------------
 const bollMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.55, metalness: 0.45 });
 const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.85, 8), bollMat, 4000);
-bollards.castShadow = true; bollards.count = 0; world.add(bollards);
+bollards.castShadow = false; bollards.count = 0; world.add(bollards);   // 4k tiny posts: shadow pass cost with no visible gain
 const planterMat = new THREE.MeshStandardMaterial({ color: 0x8d8377, roughness: 0.95 });
 const planters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), planterMat, 900);
 planters.castShadow = true; planters.receiveShadow = true; planters.count = 0; world.add(planters);
 const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f5d33, roughness: 0.95 });
 const leaves = new THREE.InstancedMesh(new THREE.SphereGeometry(0.52, 7, 5), leafMat, 900);
-leaves.castShadow = true; leaves.count = 0; world.add(leaves);
+leaves.castShadow = false; leaves.count = 0; world.add(leaves);
 
 function addKerbProps(cx, cz, e) {
   const along = (e.axis === 'x' ? blockD : blockW) / 2;   // half run along the block edge

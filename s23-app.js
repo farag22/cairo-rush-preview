@@ -1552,7 +1552,7 @@ const TL = (() => {
 
 // ---------- pedestrians on the sidewalks (2 instanced meshes)
 const PEDS = (() => {
-  const N = 150;
+  const N = 260;
   const bodyG = new THREE.BoxGeometry(0.36, 0.76, 0.28);
   const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const bodies = new THREE.InstancedMesh(bodyG, bodyM, N);
@@ -1584,7 +1584,7 @@ const PEDS = (() => {
     pd.dir = rnd() < 0.5 ? 1 : -1;
     pd.wait = rnd() < 0.14;
     pd.speed = pd.wait ? 0 : 0.85 + rnd() * 0.85;
-    pd.t = alongP + (rnd() - 0.5) * (sameStreet ? 110 : 150);
+    pd.t = alongP + (rnd() - 0.5) * (sameStreet ? 130 : 170);
     pd.phase = rnd() * 6.28;
   }
   for (let i = 0; i < N; i++) { const pd = {}; respawn(pd, 0, 0); peds.push(pd); }

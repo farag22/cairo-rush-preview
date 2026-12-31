@@ -645,14 +645,14 @@ function loftGeometry(sections, seg) {
 
 const BODY_SECTIONS = [
   { z: -2.15, w: 0.70, y0: 0.38, y1: 0.80, taper: 0.26 },
-  { z: -1.98, w: 0.85, y0: 0.34, y1: 0.88, taper: 0.23 },
-  { z: -1.66, w: 0.91, y0: 0.32, y1: 0.94, taper: 0.21 },
-  { z: -1.30, w: 0.94, y0: 0.32, y1: 0.99, taper: 0.20 },
+  { z: -1.98, w: 0.87, y0: 0.34, y1: 0.88, taper: 0.16 },
+  { z: -1.66, w: 0.93, y0: 0.32, y1: 0.94, taper: 0.11 },
+  { z: -1.30, w: 0.95, y0: 0.32, y1: 0.99, taper: 0.10 },
   { z: -0.60, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
   { z:  0.20, w: 0.95, y0: 0.32, y1: 1.01, taper: 0.20 },
   { z:  0.95, w: 0.94, y0: 0.32, y1: 0.97, taper: 0.20 },
-  { z:  1.35, w: 0.93, y0: 0.32, y1: 0.92, taper: 0.20 },
-  { z:  1.72, w: 0.89, y0: 0.34, y1: 0.87, taper: 0.22 },
+  { z:  1.35, w: 0.94, y0: 0.32, y1: 0.92, taper: 0.10 },
+  { z:  1.72, w: 0.90, y0: 0.34, y1: 0.87, taper: 0.14 },
   { z:  2.00, w: 0.81, y0: 0.36, y1: 0.81, taper: 0.24 },
   { z:  2.15, w: 0.68, y0: 0.40, y1: 0.75, taper: 0.28 },
 ];
@@ -693,17 +693,6 @@ const roof = new THREE.Mesh(loftGeometry(ROOF_SECTIONS, 14), paintMat);
 roof.castShadow = true;
 bodyGroup.add(roof);
 
-// pillars framing the greenhouse
-for (const sx of [-1, 1]) {
-  const aP = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.62, 0.10), paintMat);
-  aP.position.set(sx * 0.735, 1.14, 0.60); aP.rotation.x = -0.60; aP.rotation.z = sx * 0.05;
-  const bP = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.36, 0.07), paintMat);
-  bP.position.set(sx * 0.775, 1.15, -0.18);
-  const cP = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.42, 0.12), paintMat);
-  cP.position.set(sx * 0.745, 1.12, -0.72); cP.rotation.x = 0.50;
-  bodyGroup.add(aP, bP, cP);
-}
-
 // bumpers, grille, lamps, mirrors, handles
 const noseW = bodyAt(2.02).w * 2;
 const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.94, 0.20, 0.10), trimMat);
@@ -725,10 +714,10 @@ intake.position.set(0, 0.33, 2.05);
 bodyGroup.add(intake);
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.06), trimMat);
-  hlHousing.position.set(sx * 0.46, 0.74, 2.01);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, 0.03), lampMatF);
-  lens.position.set(sx * 0.46, 0.74, 2.035);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.17, 0.05), chromeMat);
+  hlHousing.position.set(sx * 0.44, 0.72, 2.02);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.03), lampMatF);
+  lens.position.set(sx * 0.44, 0.72, 2.045);
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
   tl.position.set(sx * 0.52, 0.78, -2.02);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -757,10 +746,10 @@ bodyGroup.add(plate, exhaust);
 
 // wheels sit inside the arches
 const wheels = [];
-const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 20);
-const rimGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.25, 14);
-const hubGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.26, 10);
-for (const [wx, wz] of [[-0.79, 1.36], [0.79, 1.36], [-0.79, -1.36], [0.79, -1.36]]) {
+const wheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.20, 20);
+const rimGeo = new THREE.CylinderGeometry(0.205, 0.205, 0.21, 14);
+const hubGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10);
+for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
   const w = new THREE.Mesh(wheelGeo, tyreMat);
   w.rotation.z = Math.PI / 2; w.position.set(wx, 0.345, wz); w.castShadow = true;
   const rim = new THREE.Mesh(rimGeo, rimMat); rim.rotation.z = Math.PI / 2;

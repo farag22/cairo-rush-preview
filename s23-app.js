@@ -702,9 +702,9 @@ bodyGroup.add(roof);
 for (const sx of [-1, 1]) {
   const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.055), paintMat);
   bPillar.position.set(sx * 0.715, 1.19, -0.12);
-  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.46, 0.05), paintMat);
-  aPillar.position.set(sx * 0.655, 1.24, 0.64);
-  aPillar.rotation.x = -0.55;
+  const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.30, 0.05), paintMat);
+  aPillar.position.set(sx * 0.645, 1.20, 0.62);
+  aPillar.rotation.x = -0.52;
   bodyGroup.add(bPillar, aPillar);
 }
 
@@ -748,9 +748,8 @@ for (const sx of [-1, 1]) {
   mirror.position.set(sx * 0.90, 0.99, 0.64);
   bodyGroup.add(hlHousing, bezel, lens, tl, handle, handle2, arm, mirror);
 }
-const bootLid = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.045, 0.72), paintMat);
-bootLid.position.set(0, 0.945, -1.78);
-bootLid.rotation.x = 0.06;
+const bootLid = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.035, 0.62), paintMat);
+bootLid.position.set(0, 0.925, -1.72);
 bodyGroup.add(bootLid);
 const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
 plate.position.set(0, 0.56, -2.20);

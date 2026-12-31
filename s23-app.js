@@ -644,22 +644,22 @@ function loftGeometry(sections, seg) {
 }
 
 const BODY_SECTIONS = [
-  { z: -2.15, w: 0.74, y0: 0.44, y1: 0.84, taper: 0.24 },
-  { z: -1.98, w: 0.88, y0: 0.36, y1: 0.90, taper: 0.18 },
-  { z: -1.76, w: 0.92, y0: 0.34, y1: 0.94, taper: 0.14 },
+  { z: -2.15, w: 0.74, y0: 0.36, y1: 0.86, taper: 0.18, n: 3.4 },
+  { z: -1.98, w: 0.88, y0: 0.34, y1: 0.92, taper: 0.14, n: 3.4 },
+  { z: -1.76, w: 0.92, y0: 0.34, y1: 0.95, taper: 0.11, n: 3.4 },
   { z: -1.66, w: 0.93, y0: 0.56, y1: 0.95, taper: 0.10 },
   { z: -1.36, w: 0.94, y0: 0.78, y1: 0.97, taper: 0.06 },
   { z: -1.06, w: 0.93, y0: 0.56, y1: 0.98, taper: 0.10 },
   { z: -0.92, w: 0.94, y0: 0.34, y1: 0.99, taper: 0.16 },
-  { z: -0.30, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
-  { z:  0.45, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.16 },
-  { z:  0.95, w: 0.94, y0: 0.34, y1: 0.98, taper: 0.16 },
+  { z: -0.30, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.10, n: 3.4 },
+  { z:  0.45, w: 0.95, y0: 0.34, y1: 1.00, taper: 0.10, n: 3.4 },
+  { z:  0.95, w: 0.94, y0: 0.34, y1: 0.99, taper: 0.11, n: 3.4 },
   { z:  1.10, w: 0.93, y0: 0.56, y1: 0.96, taper: 0.10 },
   { z:  1.38, w: 0.94, y0: 0.78, y1: 0.93, taper: 0.06 },
   { z:  1.64, w: 0.92, y0: 0.56, y1: 0.90, taper: 0.10 },
-  { z:  1.76, w: 0.90, y0: 0.34, y1: 0.88, taper: 0.14 },
-  { z:  1.98, w: 0.84, y0: 0.38, y1: 0.83, taper: 0.20 },
-  { z:  2.15, w: 0.72, y0: 0.44, y1: 0.78, taper: 0.26 },
+  { z:  1.76, w: 0.90, y0: 0.34, y1: 0.92, taper: 0.11, n: 3.4 },
+  { z:  1.98, w: 0.84, y0: 0.34, y1: 0.88, taper: 0.15, n: 3.4 },
+  { z:  2.15, w: 0.72, y0: 0.34, y1: 0.82, taper: 0.20, n: 3.4 },
 ];
 const CABIN_SECTIONS = [
   { z: -1.45, w: 0.57, y0: 1.00, y1: 1.12, taper: 0.05, n: 4.0 },
@@ -705,40 +705,37 @@ for (const sx of [-1, 1]) {
   const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.46, 0.05), paintMat);
   aPillar.position.set(sx * 0.655, 1.24, 0.64);
   aPillar.rotation.x = -0.55;
-  const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.07), paintMat);
-  cPillar.position.set(sx * 0.625, 1.18, -1.26);
-  cPillar.rotation.x = 0.42;
-  bodyGroup.add(bPillar, aPillar, cPillar);
+  bodyGroup.add(bPillar, aPillar);
 }
 
 // bumpers, grille, lamps, mirrors, handles
 const noseW = bodyAt(2.02).w * 2;
-const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.92, 0.15, 0.06), paintMat);
-frontBumper.position.set(0, 0.46, 2.145);
-const frontLip = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.80, 0.07, 0.05), trimMat);
-frontLip.position.set(0, 0.375, 2.135);
+const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.94, 0.13, 0.07), paintMat);
+frontBumper.position.set(0, 0.455, 2.155);
+const frontLip = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.86, 0.09, 0.06), trimMat);
+frontLip.position.set(0, 0.375, 2.15);
 const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.80, 0.15, 0.06), paintMat);
 rearBumper.position.set(0, 0.46, -2.145);
 const rearLip = new THREE.Mesh(new THREE.BoxGeometry(bodyAt(-2.02).w * 1.60, 0.07, 0.05), trimMat);
 rearLip.position.set(0, 0.375, -2.135);
 bodyGroup.add(frontBumper, frontLip, rearBumper, rearLip);
 
-const grille = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.52, 0.11, 0.03), trimMat);
-grille.position.set(0, 0.585, 2.155);
+const grille = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.44, 0.15, 0.04), new THREE.MeshStandardMaterial({ color: 0x14171a, roughness: 0.85 }));
+grille.position.set(0, 0.615, 2.16);
 bodyGroup.add(grille);
 for (let i = 0; i < 3; i++) {
-  const slat = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.48, 0.012, 0.02), chromeMat);
-  slat.position.set(0, 0.555 + i * 0.033, 2.168);
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.42, 0.016, 0.02), chromeMat);
+  slat.position.set(0, 0.575 + i * 0.04, 2.178);
   bodyGroup.add(slat);
 }
 
 for (const sx of [-1, 1]) {
-  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.17, 0.06), trimMat);
-  hlHousing.position.set(sx * 0.33, 0.665, 2.145);
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.03), chromeMat);
-  bezel.position.set(sx * 0.33, 0.665, 2.163);
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.095, 0.02), lampMatF);
-  lens.position.set(sx * 0.33, 0.665, 2.176);
+  const hlHousing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.07), trimMat);
+  hlHousing.position.set(sx * 0.34, 0.735, 2.15);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.165, 0.035), chromeMat);
+  bezel.position.set(sx * 0.34, 0.735, 2.168);
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.115, 0.022), lampMatF);
+  lens.position.set(sx * 0.34, 0.735, 2.182);
   const tl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.13, 0.04), lampMatR);
   tl.position.set(sx * 0.42, 0.62, -2.15);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.03), chromeMat);
@@ -751,6 +748,10 @@ for (const sx of [-1, 1]) {
   mirror.position.set(sx * 0.90, 0.99, 0.64);
   bodyGroup.add(hlHousing, bezel, lens, tl, handle, handle2, arm, mirror);
 }
+const bootLid = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.045, 0.72), paintMat);
+bootLid.position.set(0, 0.945, -1.78);
+bootLid.rotation.x = 0.06;
+bodyGroup.add(bootLid);
 const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 }));
 plate.position.set(0, 0.56, -2.20);
 const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 8), chromeMat);
@@ -823,6 +824,116 @@ contact.rotation.x = -Math.PI / 2; contact.position.y = 0.02;
 carRoot.add(contact);
 
 const carBody = bodyGroup;
+
+// ---------- cheap LOD car (parked + traffic): same silhouette, no trim ----------
+const cheapBodyGeo = loftGeometry(BODY_SECTIONS, 8);
+const cheapCabinGeo = loftGeometry(CABIN_SECTIONS, 6);
+const cheapWheelGeo = new THREE.CylinderGeometry(0.345, 0.345, 0.24, 8).rotateZ(Math.PI / 2);
+const cheapPaint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.15, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.18 });
+
+const PARK_MAX = 300;
+const parkBodies = new THREE.InstancedMesh(cheapBodyGeo, cheapPaint, PARK_MAX);
+const parkCabins = new THREE.InstancedMesh(cheapCabinGeo, glassMat, PARK_MAX);
+const parkWheels = new THREE.InstancedMesh(cheapWheelGeo, tyreMat, PARK_MAX * 4);
+parkBodies.castShadow = parkCabins.castShadow = parkWheels.castShadow = true;
+parkBodies.count = parkCabins.count = parkWheels.count = 0;
+world.add(parkBodies, parkCabins, parkWheels);
+const PARK_COLS = [0xb3202f, 0x1d2733, 0xd8d3c8, 0x2f4f6b, 0x6b6f72, 0x8d7f5f, 0x3d5b3a, 0x9c5a2c];
+const parkQ = new THREE.Quaternion();
+const parkCol = new THREE.Color();
+const wheelQ = new THREE.Quaternion();
+const nearBlocks = blockList.filter((b) => Math.hypot(b.cx, b.cz) < 330);
+for (const b of nearBlocks) {
+  for (const e of [{ axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'z', sign: -1 }, { axis: 'z', sign: 1 }]) {
+    if (parkBodies.count >= PARK_MAX) break;
+    const along = (e.axis === 'x' ? blockD : blockW) / 2;
+    const edge = (e.axis === 'x' ? blockW : blockD) / 2;
+    const rotY = e.axis === 'z' ? (e.sign > 0 ? -Math.PI / 2 : Math.PI / 2) : (e.sign < 0 ? 0 : Math.PI);
+    for (let t = -along + 5; t < along - 5; t += 11.5) {
+      if (parkBodies.count >= PARK_MAX) break;
+      if (rnd() > 0.42) continue;
+      const px = e.axis === 'x' ? b.cx + e.sign * (edge + 1.25) : b.cx + t;
+      const pz = e.axis === 'x' ? b.cz + t : b.cz + e.sign * (edge + 1.25);
+      if (Math.hypot(px, pz) > CFG.radius) continue;
+      parkQ.setFromAxisAngle(yAxis, rotY);
+      vP.set(px, 0, pz); vS.set(1, 1, 1);
+      m4.compose(vP, parkQ, vS);
+      parkBodies.setMatrixAt(parkBodies.count, m4);
+      parkCabins.setMatrixAt(parkCabins.count, m4);
+      parkBodies.setColorAt(parkBodies.count, parkCol.setHex(PARK_COLS[Math.floor(rnd() * PARK_COLS.length)]));
+      parkBodies.count++; parkCabins.count++;
+      for (const [wx, wz] of [[-0.71, 1.36], [0.71, 1.36], [-0.71, -1.36], [0.71, -1.36]]) {
+        const ox = wx * Math.cos(rotY) + wz * Math.sin(rotY);
+        const oz = -wx * Math.sin(rotY) + wz * Math.cos(rotY);
+        vP.set(px + ox, 0.345, pz + oz);
+        wheelQ.setFromAxisAngle(yAxis, rotY);
+        m4.compose(vP, wheelQ, vS);
+        parkWheels.setMatrixAt(parkWheels.count++, m4);
+      }
+      const hx = Math.abs(Math.cos(rotY)) * 0.95 + Math.abs(Math.sin(rotY)) * 2.25;
+      const hz = Math.abs(Math.sin(rotY)) * 0.95 + Math.abs(Math.cos(rotY)) * 2.25;
+      colliders.push({ x: px, z: pz, hx, hz });
+    }
+  }
+}
+parkBodies.instanceMatrix.needsUpdate = true;
+if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
+parkCabins.instanceMatrix.needsUpdate = true;
+parkWheels.instanceMatrix.needsUpdate = true;
+
+// ---------- moving traffic ----------
+const AI_MAX = 24;
+const aiBodies = new THREE.InstancedMesh(cheapBodyGeo, cheapPaint, AI_MAX);
+const aiCabins = new THREE.InstancedMesh(cheapCabinGeo, glassMat, AI_MAX);
+aiBodies.castShadow = true; aiCabins.castShadow = true;
+aiBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+aiCabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+aiBodies.frustumCulled = false; aiCabins.frustumCulled = false;
+world.add(aiBodies, aiCabins);
+const aiCars = [];
+function aiRespawn(a, px, pz) {
+  const onZ = rnd() < 0.5;
+  const line = onZ ? Math.round(px / CFG.blockX) * CFG.blockX : Math.round(pz / CFG.blockZ) * CFG.blockZ;
+  a.axis = onZ ? 'z' : 'x';
+  a.line = line;
+  a.dir = rnd() < 0.5 ? 1 : -1;
+  a.off = (onZ ? -a.dir : a.dir) * 1.65;
+  a.speed = 9 + rnd() * 8;
+  const base = onZ ? pz : px;
+  a.t = base + a.dir * (60 + rnd() * 120);
+}
+for (let i = 0; i < AI_MAX; i++) {
+  const a = { axis: 'z', line: 0, dir: 1, off: -1.65, speed: 11, t: 0 };
+  aiRespawn(a, 0, 0);
+  aiCars.push(a);
+  aiBodies.setColorAt(i, parkCol.setHex(PARK_COLS[i % PARK_COLS.length]));
+}
+if (aiBodies.instanceColor) aiBodies.instanceColor.needsUpdate = true;
+const aiQ = new THREE.Quaternion();
+const aiV = new THREE.Vector3();
+const aiS = new THREE.Vector3(1, 1, 1);
+function updateTraffic(dt) {
+  const px = car.pos.x, pz = car.pos.z;
+  for (let i = 0; i < aiCars.length; i++) {
+    const a = aiCars[i];
+    a.t += a.dir * a.speed * dt;
+    const onZ = a.axis === 'z';
+    const cx = onZ ? a.line + a.off : a.t;
+    const cz = onZ ? a.t : a.line + a.off;
+    const dx = cx - px, dz = cz - pz;
+    if (dx * dx + dz * dz > 420 * 420) aiRespawn(a, px, pz);
+    if (dx * dx + dz * dz < 36) a.t -= a.dir * a.speed * dt;
+    const x2 = onZ ? a.line + a.off : a.t, z2 = onZ ? a.t : a.line + a.off;
+    const rotY = onZ ? (a.dir > 0 ? 0 : Math.PI) : (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    aiQ.setFromAxisAngle(yAxis, rotY);
+    aiV.set(x2, 0, z2);
+    m4.compose(aiV, aiQ, aiS);
+    aiBodies.setMatrixAt(i, m4);
+    aiCabins.setMatrixAt(i, m4);
+  }
+  aiBodies.instanceMatrix.needsUpdate = true;
+  aiCabins.instanceMatrix.needsUpdate = true;
+}
 
 const car = {
   pos: new THREE.Vector3(0, 0, 0),

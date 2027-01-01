@@ -1646,10 +1646,12 @@ function updateCar(dt) {
   // LOW afternoon sun. A light at 78 degrees drops every shadow under its own
   // building, which is why the asphalt read as flat. Rake it across the street
   // instead: fixed bearing, elevation driven by the day cycle.
-  const sunE = (26 + 14 * DAYNIGHT.f) * Math.PI / 180, sunR = 300;
-  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.28,
+  // bearing 58% across the street / 81% along it: the shadow edges have to land
+  // ON the asphalt, not hide behind the buildings that cast them
+  const sunE = (20 + 14 * DAYNIGHT.f) * Math.PI / 180, sunR = 300;
+  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.58,
                    Math.sin(sunE) * sunR,
-                   car.pos.z + Math.cos(sunE) * sunR * 0.96);
+                   car.pos.z + Math.cos(sunE) * sunR * 0.81);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));

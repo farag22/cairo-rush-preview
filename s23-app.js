@@ -1648,10 +1648,13 @@ function updateCar(dt) {
   // instead: fixed bearing, elevation driven by the day cycle.
   // bearing 58% across the street / 81% along it: the shadow edges have to land
   // ON the asphalt, not hide behind the buildings that cast them
-  const sunE = (20 + 14 * DAYNIGHT.f) * Math.PI / 180, sunR = 300;
-  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.58,
+  // 38-48 degrees with 45% of the bearing across the street: measured live, this
+  // is where the shadow edge lands INSIDE the carriageway. Lower than ~35 and the
+  // whole road sits in one flat shadow with no visible edge at all.
+  const sunE = (38 + 10 * DAYNIGHT.f) * Math.PI / 180, sunR = 300;
+  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.45,
                    Math.sin(sunE) * sunR,
-                   car.pos.z + Math.cos(sunE) * sunR * 0.81);
+                   car.pos.z + Math.cos(sunE) * sunR * 0.89);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));

@@ -176,7 +176,16 @@ function cnv(w, h) {
   c.width = w; c.height = h;
   return [c, c.getContext('2d')];
 }
+const TEX_SCALE = TIER.level >= 2 ? 0.5 : 1;   // weak phones: half-size canvas textures
 function tex(c, repeat = 1) {
+  if (TEX_SCALE < 1) {
+    const w = Math.max(16, Math.round(c.width * TEX_SCALE)), h = Math.max(16, Math.round(c.height * TEX_SCALE));
+    const d = document.createElement('canvas'); d.width = w; d.height = h;
+    const g = d.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, 0, 0, w, h);
+    c = d;
+  }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -2546,9 +2555,16 @@ if (startEl) {
 const PH = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/';
 const loader = new THREE.TextureLoader();
 loader.setCrossOrigin('anonymous');
-function loadTex(url, srgb) {
+function loadTex(url, srgb, maxSize) {
   return new Promise((res) => {
     loader.load(url, (t) => {
+      if (maxSize && t.image && t.image.width > maxSize) {
+        const d = document.createElement('canvas'); d.width = d.height = maxSize;
+        const g = d.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.drawImage(t.image, 0, 0, maxSize, maxSize);
+        t.image = d;
+        t.needsUpdate = true;
+      }
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -2569,9 +2585,9 @@ function loadImg(url) {
 async function upgradeAssets() {
   // road: asphalt colour + normal + roughness
   const [aD, aN, aR] = await Promise.all([
-    loadTex(PH + 'asphalt_01/asphalt_01_diff_1k.jpg', true),
-    loadTex(PH + 'asphalt_01/asphalt_01_nor_gl_1k.jpg', false),
-    loadTex(PH + 'asphalt_01/asphalt_01_rough_1k.jpg', false),
+    loadTex(PH + 'asphalt_01/asphalt_01_diff_1k.jpg', true, TIER.level >= 2 ? 512 : 1024),
+    loadTex(PH + 'asphalt_01/asphalt_01_nor_gl_1k.jpg', false, TIER.level >= 2 ? 512 : 1024),
+    TIER.level >= 2 ? Promise.resolve(null) : loadTex(PH + 'asphalt_01/asphalt_01_rough_1k.jpg', false),
   ]);
   if (aD) {
     aD.repeat.set(CFG.radius * 2.6 / 7, CFG.radius * 2.6 / 7);

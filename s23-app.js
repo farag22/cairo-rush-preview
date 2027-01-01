@@ -119,6 +119,7 @@ sun.shadow.camera.left = -SH; sun.shadow.camera.right = SH;
 sun.shadow.camera.top = SH; sun.shadow.camera.bottom = -SH;
 sun.shadow.bias = -0.0009;
 sun.shadow.normalBias = 0.035;
+sun.shadow.camera.updateProjectionMatrix();   // without this the frustum stays at the default +-5 m
 scene.add(sun);
 scene.add(sun.target);
 
@@ -1645,10 +1646,10 @@ function updateCar(dt) {
   // LOW afternoon sun. A light at 78 degrees drops every shadow under its own
   // building, which is why the asphalt read as flat. Rake it across the street
   // instead: fixed bearing, elevation driven by the day cycle.
-  const sunE = (13 + 20 * DAYNIGHT.f) * Math.PI / 180, sunR = 260;
-  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.74,
+  const sunE = (26 + 14 * DAYNIGHT.f) * Math.PI / 180, sunR = 300;
+  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.28,
                    Math.sin(sunE) * sunR,
-                   car.pos.z + Math.cos(sunE) * sunR * 0.67);
+                   car.pos.z + Math.cos(sunE) * sunR * 0.96);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));
@@ -2362,9 +2363,9 @@ function loadImg(url) {
 async function upgradeAssets() {
   // road: asphalt colour + normal + roughness
   const [aD, aN, aR] = await Promise.all([
-    loadTex(PH + 'asphalt_02/asphalt_02_diff_1k.jpg', true),
-    loadTex(PH + 'asphalt_02/asphalt_02_nor_gl_1k.jpg', false),
-    loadTex(PH + 'asphalt_02/asphalt_02_rough_1k.jpg', false),
+    loadTex(PH + 'asphalt_01/asphalt_01_diff_1k.jpg', true),
+    loadTex(PH + 'asphalt_01/asphalt_01_nor_gl_1k.jpg', false),
+    loadTex(PH + 'asphalt_01/asphalt_01_rough_1k.jpg', false),
   ]);
   if (aD) {
     aD.repeat.set(CFG.radius * 2.6 / 7, CFG.radius * 2.6 / 7);

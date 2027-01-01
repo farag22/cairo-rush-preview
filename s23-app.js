@@ -1657,11 +1657,11 @@ const MISSIONS = (() => {
     return tex(c);
   })();
   const beamMat = new THREE.MeshBasicMaterial({
-    color: GREEN, map: beamTex, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+    color: GREEN, map: beamTex, transparent: true, opacity: 0.22, side: THREE.DoubleSide,
     depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 12, 20, 1, true), beamMat);
-  beam.position.y = 6; group.add(beam);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 7, 20, 1, true), beamMat);
+  beam.position.y = 3.5; group.add(beam);
   // no floating arrow: the pickup reads from the ground ring plus a soft beam
   group.visible = false;
 

@@ -1647,6 +1647,7 @@ const MAX_SPEED = 42;       // m/s ≈ 150 km/h
 const ACCEL = 4.6;       // with the falloff below this gives 0-100 km/h in ~8.2 s
 const BRAKE = 9;         // ~43 m from 100 km/h, like a real sedan
 const DRAG = 0.55;
+const GEAR_TOP = [9, 15.5, 22, 29, 36, 42];   // m/s at the redline in each gear
 
 function insideBuilding(x, z, pad = 0.9) {
   for (let i = 0; i < colliders.length; i++) {
@@ -1736,6 +1737,20 @@ function updateCar(dt) {
                    Math.sin(sunE) * sunR,
                    car.pos.z + Math.cos(sunE) * sunR * 0.89);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
+
+  // gearbox: the engine note climbs through each gear and drops at the shift.
+  // Acceleration is untouched - this only drives rpm (sound) and the HUD.
+  const asp = Math.abs(car.speed);
+  if (car.gear === undefined) { car.gear = 1; car.rpm = 820; }
+  if (car.gear < GEAR_TOP.length && asp > GEAR_TOP[car.gear - 1] * 0.97) car.gear++;
+  else if (car.gear > 1 && asp < GEAR_TOP[car.gear - 2] * 0.68) car.gear--;
+  const gLo = car.gear === 1 ? 0 : GEAR_TOP[car.gear - 2] * 0.68;
+  const gHi = GEAR_TOP[car.gear - 1];
+  const gt = Math.max(0, Math.min(1, (asp - gLo) / Math.max(1, gHi - gLo)));
+  let rpmT = 820 + gt * 5580;
+  if (gas && asp < 1.2) rpmT = 820 + 1500 + Math.sin(performance.now() / 90) * 120;   // blip at a standstill
+  car.rpm += (rpmT - car.rpm) * Math.min(1, dt * 9);
+  car.braking = brake && car.speed > 0.5;
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));
   const sv = document.getElementById('speedVal');
@@ -2333,7 +2348,7 @@ function tick(now) {
   DAYNIGHT.update(dt);
   LAMPS.update(DAYNIGHT.f);
   updateHeadlights();
-  AUDIO.update(dt, car.speed);
+  AUDIO.update(dt, car.speed, car.rpm, car.braking, 0);
   MISSIONS.update(dt, now / 1000);
   renderer.render(scene, camera);
   acc += dt; frames++;
@@ -2349,19 +2364,17 @@ addEventListener('resize', () => {
 
 // ============ AUDIO (WebAudio, unlocked on the first tap) ============
 const AUDIO = (() => {
-  let ctx = null, master = null, eng = null, engGain = null, engFilt = null, hum = null;
-  let hornT = 2.2, lastCrash = -9, started = false;
-  let muted = false;
+  // recorded CC0 material only: no oscillators, no synthesised tones.
+  //   s23-a-engine.mp3  "Engine idle loop 1" by RichieMcMullen, CC0 1.0 (sample.cloud)
+  //   s23-a-rev.mp3     "Car motor revving", CC0 1.0 (sample.cloud)
+  //   s23-a-brake.mp3   "Braking Car", CC0 1.0 (sample.cloud)
+  //   s23-a-crash.mp3   "Car Crash EXT", CC0 1.0 (sample.cloud)
+  let ctx = null, master = null, started = false, muted = false;
   try { muted = localStorage.getItem('cairoRush.s23.mute') === '1'; } catch (e) {}
   const VOL = 0.55;
-
-  function noiseBuffer(sec) {
-    const n = Math.floor(ctx.sampleRate * sec);
-    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    return buf;
-  }
+  const FILES = { engine: 's23-a-engine.mp3', rev: 's23-a-rev.mp3', brake: 's23-a-brake.mp3', crash: 's23-a-crash.mp3' };
+  const bufs = {}, loops = {};
+  let gEngine = null, gRev = null, gBrake = null, brakeFilt = null, lastCrash = -9, loaded = 0;
 
   function init() {
     if (started) return;
@@ -2371,58 +2384,85 @@ const AUDIO = (() => {
     ctx = new AC();
     if (ctx.state === 'suspended') ctx.resume();
     master = ctx.createGain(); master.gain.value = muted ? 0 : VOL; master.connect(ctx.destination);
-
-    engGain = ctx.createGain(); engGain.gain.value = 0.0;
-    engFilt = ctx.createBiquadFilter(); engFilt.type = 'lowpass';
-    engFilt.frequency.value = 620; engFilt.Q.value = 1.8;
-    engFilt.connect(engGain); engGain.connect(master);
-    const a = ctx.createOscillator(); a.type = 'sawtooth'; a.frequency.value = 46;
-    const b = ctx.createOscillator(); b.type = 'sawtooth'; b.frequency.value = 69; b.detune.value = 7;
-    a.connect(engFilt); b.connect(engFilt);
-    a.start(); b.start();
-    eng = { a, b };
-
-    const humSrc = ctx.createBufferSource(); humSrc.buffer = noiseBuffer(2); humSrc.loop = true;
-    const humF = ctx.createBiquadFilter(); humF.type = 'lowpass'; humF.frequency.value = 250;
-    hum = ctx.createGain(); hum.gain.value = 0.05;
-    humSrc.connect(humF); humF.connect(hum); hum.connect(master); humSrc.start();
+    load();
   }
 
-  function horn() {
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
-    const f1 = ctx.createOscillator(); f1.type = 'square'; f1.frequency.value = 392;
-    const f2 = ctx.createOscillator(); f2.type = 'square'; f2.frequency.value = 494; f2.detune.value = 4;
-    f1.connect(g); f2.connect(g);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.06, t + 0.02);
-    g.gain.setValueAtTime(0.06, t + 0.20);
-    g.gain.linearRampToValueAtTime(0, t + 0.32);
-    f1.start(t); f2.start(t); f1.stop(t + 0.34); f2.stop(t + 0.34);
+  // start/end offsets with the leading and trailing silence cut, so the loop
+  // point sits on real audio and the seam is inaudible
+  function edges(b) {
+    const d = b.getChannelData(0), n = d.length, TH = 0.006;
+    let a = 0, z = n - 1;
+    while (a < n && Math.abs(d[a]) < TH) a++;
+    while (z > a && Math.abs(d[z]) < TH) z--;
+    return { a: Math.max(0, a - 40), z: Math.min(n - 1, z + 40) };
+  }
+
+  async function load() {
+    await Promise.all(Object.keys(FILES).map(async (k) => {
+      try {
+        const r = await fetch(FILES[k], { cache: 'force-cache' });
+        if (!r.ok) return;
+        const b = await ctx.decodeAudioData(await r.arrayBuffer());
+        bufs[k] = b; bufs[k]._e = edges(b); loaded++;
+      } catch (e) { /* a missing file must never stop the game */ }
+    }));
+    buildGraph();
+  }
+
+  function loopSource(k, rate) {
+    const b = bufs[k]; if (!b) return null;
+    const s = ctx.createBufferSource();
+    s.buffer = b; s.loop = true;
+    s.loopStart = b._e.a / b.sampleRate;
+    s.loopEnd = b._e.z / b.sampleRate;
+    s.playbackRate.value = rate;
+    s.start(0, s.loopStart);
+    return s;
+  }
+
+  function buildGraph() {
+    if (!ctx || !bufs.engine) return;
+    gEngine = ctx.createGain(); gEngine.gain.value = 0.0; gEngine.connect(master);
+    gRev = ctx.createGain(); gRev.gain.value = 0.0; gRev.connect(master);
+    loops.engine = loopSource('engine', 1);
+    if (loops.engine) loops.engine.connect(gEngine);
+    if (bufs.rev) { loops.rev = loopSource('rev', 1); if (loops.rev) loops.rev.connect(gRev); }
+    if (bufs.brake) {
+      brakeFilt = ctx.createBiquadFilter(); brakeFilt.type = 'lowpass'; brakeFilt.frequency.value = 5200;
+      gBrake = ctx.createGain(); gBrake.gain.value = 0;
+      brakeFilt.connect(gBrake); gBrake.connect(master);
+      loops.brake = loopSource('brake', 1);
+      if (loops.brake) loops.brake.connect(brakeFilt);
+    }
   }
 
   function crash(v) {
-    if (!ctx) return;
+    if (!ctx || !bufs.crash) return;
     const t = ctx.currentTime;
-    if (t - lastCrash < 0.35) return;
+    if (t - lastCrash < 0.45) return;
     lastCrash = t;
-    const s = ctx.createBufferSource(); s.buffer = noiseBuffer(0.35);
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 300; f.Q.value = 0.7;
-    const g = ctx.createGain(); g.gain.value = Math.min(0.45, 0.12 + Math.abs(v) * 0.012);
-    s.connect(f); f.connect(g); g.connect(master); s.start(t);
+    const s = ctx.createBufferSource(); s.buffer = bufs.crash;
+    s.playbackRate.value = 0.92 + Math.min(0.3, Math.abs(v) / 90);
+    const g = ctx.createGain(); g.gain.value = Math.min(0.85, 0.30 + Math.abs(v) * 0.022);
+    s.connect(g); g.connect(master); s.start(t);
   }
 
-  function update(dt, speed) {
-    if (!ctx) return;
-    const r = Math.min(1, Math.abs(speed) / 34);
+  function update(dt, speed, rpm, braking, slip) {
+    if (!ctx || !loops.engine) return;
     const t = ctx.currentTime;
-    eng.a.frequency.setTargetAtTime(46 + r * 118, t, 0.08);
-    eng.b.frequency.setTargetAtTime(69 + r * 176, t, 0.08);
-    engFilt.frequency.setTargetAtTime(560 + r * 1500, t, 0.10);
-    engGain.gain.setTargetAtTime(0.040 + r * 0.105, t, 0.10);
-    hornT -= dt;
-    if (hornT <= 0) { hornT = 3.5 + Math.random() * 6.5; if (Math.random() < 0.55) horn(); }
+    const rn = Math.max(0, Math.min(1.15, (rpm - 820) / 5580));   // 0 at idle, 1 at the redline
+    const engRate = 0.80 + rn * 0.78;
+    loops.engine.playbackRate.setTargetAtTime(engRate, t, 0.05);
+    gEngine.gain.setTargetAtTime(0.16 + 0.20 * rn, t, 0.06);
+    if (loops.rev) {
+      loops.rev.playbackRate.setTargetAtTime(0.88 + rn * 0.42, t, 0.06);
+      gRev.gain.setTargetAtTime(Math.max(0, rn - 0.35) * 0.85, t, 0.08);
+    }
+    if (loops.brake) {
+      const bs = braking ? Math.min(1, Math.abs(speed) / 22) : 0;
+      loops.brake.playbackRate.setTargetAtTime(0.9 + Math.min(0.35, Math.abs(speed) / 60), t, 0.08);
+      gBrake.gain.setTargetAtTime(bs * 0.55, t, 0.07);
+    }
   }
 
   function setMuted(m) {
@@ -2439,8 +2479,20 @@ const AUDIO = (() => {
   muteBtn.addEventListener('click', () => { init(); setMuted(!muted); });
   document.body.appendChild(muteBtn);
 
-  return { init, update, crash, setMuted, get muted() { return muted; }, get ready() { return !!ctx; } };
+  return {
+    init, update, crash, setMuted,
+    get muted() { return muted; },
+    get ready() { return !!ctx && !!loops.engine; },
+    get loaded() { return loaded; },
+  };
 })();
+
+// Mobile browsers keep the audio context locked until a real gesture. The pad
+// buttons are a gesture too, so a player who opens the game and just drives off
+// still gets sound on the first touch (init() is idempotent).
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+  addEventListener(ev, () => AUDIO.init(), { passive: true });
+});
 
 // start button
 const startEl = document.getElementById('start');

@@ -1906,7 +1906,11 @@ const UPGR = (() => {
 let last = performance.now();
 let acc = 0, frames = 0, fps = 0;
 let qLevel = 0, qTimer = 0;
+// ?shadows=1 is a test override only: it freezes the auto quality ladder so the
+// shadow pass stays on while we look at it. Normal play is unchanged.
+const SHADOW_TEST = (() => { try { return new URLSearchParams(location.search).get('shadows') === '1'; } catch (e) { return false; } })();
 function adaptQuality(dt, f) {
+  if (SHADOW_TEST) return;
   qTimer += dt;
   if (qTimer < 1.6 || qLevel >= 3) return;
   qTimer = 0;

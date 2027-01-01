@@ -1645,9 +1645,23 @@ const MISSIONS = (() => {
   const ringMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.7, 40), ringMat);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.18; group.add(ring);
-  const beamMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 16, 24, 1, true), beamMat);
-  beam.position.y = 8; group.add(beam);
+  // soft light shaft: fades out at both ends so it never reads as a flat green slab
+  const beamTex = (() => {
+    const [c, g] = cnv(8, 128);
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+    gr.addColorStop(0.8, 'rgba(255,255,255,0.35)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 8, 128);
+    return tex(c);
+  })();
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: GREEN, map: beamTex, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 12, 20, 1, true), beamMat);
+  beam.position.y = 6; group.add(beam);
   // no floating arrow: the pickup reads from the ground ring plus a soft beam
   group.visible = false;
 

@@ -38,7 +38,54 @@ const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 // phones (Galaxy A13 is 360x800 CSS at dpr 3) render at 1.5x instead of 2x:
 // ~45% fewer fragments for no visible loss on a 6.5" screen, and the HUD is DOM so it stays crisp
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth <= 480 ? 1.5 : 2));
+// ---------- device tier ----------------------------------------------------
+// The target is a Galaxy A13 (Exynos 850 / Mali-G35, 4 GB). Everything below is
+// chosen once, at start, from what the device actually reports - and the fps
+// ladder can still walk further down from there.
+const TIER = (() => {
+  let gpu = '';
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+  } catch (e) {}
+  const mem = navigator.deviceMemory || 0;          // GB, Chrome only, capped at 8
+  const cores = navigator.hardwareConcurrency || 0;
+  const mobileGpu = /mali|adreno|powervr|videocore|apple gpu|tegra/i.test(gpu);
+  const weakGpu = /mali-[gt]?\s*(4|5|6|7|8|9)|mali-4|adreno\s*\(?tm\)?\s*(3|4|5|6[0-1]|61)|powervr|videocore|swiftshader|llvmpipe/i.test(gpu);
+  const strongGpu = /rtx|geforce|radeon|apple m|arc a|nvidia/i.test(gpu);
+  let level = 1;
+  if (mobileGpu) level = 2;
+  if (weakGpu) level = 2;
+  if (mem && mem <= 4) level = Math.max(level, 2);
+  if (mem && mem <= 2) level = Math.max(level, 3);
+  if (cores && cores <= 4 && mobileGpu) level = Math.max(level, 2);
+  if (strongGpu && !mobileGpu && !weakGpu) level = 0;
+  if (/apple gpu|apple m/i.test(gpu)) level = 0;
+  return { level, gpu, mem, cores };
+})();
+// ?tier=N pins the tier (test only: lets me look at the A13 path from a desktop)
+try {
+  const qt = new URLSearchParams(location.search).get('tier');
+  if (qt !== null) TIER.level = Math.max(0, Math.min(3, parseInt(qt, 10) || 0));
+} catch (e) {}
+const TIER_CFG = [
+  { pr: 2.0, shadow: 0, fogFar: 430, cars: 40 },
+  { pr: 1.5, shadow: 1, fogFar: 430, cars: 40 },
+  { pr: 1.0, shadow: 2, fogFar: 340, cars: 16 },
+  { pr: 1.0, shadow: 3, fogFar: 280, cars: 8 },
+][TIER.level];
+// the shadow gets cheaper with the tier, it never switches off
+const SHADOW_STEPS = [
+  { size: 2048, sh: 118 },
+  { size: 1024, sh: 118 },
+  { size: 1024, sh: 52 },
+  { size: 512, sh: 52 },
+];
+let shadowStep = TIER_CFG.shadow;
+CFG.fogFar = TIER_CFG.fogFar;
+
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TIER_CFG.pr));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -109,12 +156,12 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe8c8, 2.1);
 sun.position.set(-38, 240, 32);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(SHADOW_STEPS[shadowStep].size, SHADOW_STEPS[shadowStep].size);
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 620;
 // the sun sits low, so a building's shadow is several times its height: the
 // frustum has to reach far enough sideways to contain the casters themselves
-const SH = 118;
+const SH = SHADOW_STEPS[shadowStep].sh;
 sun.shadow.camera.left = -SH; sun.shadow.camera.right = SH;
 sun.shadow.camera.top = SH; sun.shadow.camera.bottom = -SH;
 sun.shadow.bias = -0.0009;
@@ -1397,7 +1444,7 @@ function updateHeadlights() {
 }
 
 // ---------- moving traffic ----------
-const AI_MAX = 40;
+const AI_MAX = TIER_CFG.cars;
 const aiBodies = new THREE.InstancedMesh(cheapBodyGeo, cheapPaint, AI_MAX);
 const aiCabins = new THREE.InstancedMesh(cheapCabinGeo, glassMat, AI_MAX);
 aiBodies.castShadow = true; aiCabins.castShadow = true;
@@ -2005,7 +2052,7 @@ const UPGR = (() => {
 // ---------- loop -----------------------------------------------------------
 let last = performance.now();
 let acc = 0, frames = 0, fps = 0;
-let qLevel = 0, qTimer = 0;
+let qLevel = TIER.level, qTimer = 0, qForced = false;
 // ?shadows=1 freezes the ladder (test only); ?q=N pins a specific level.
 const SHADOW_TEST = (() => { try { return new URLSearchParams(location.search).get('shadows') === '1'; } catch (e) { return false; } })();
 const Q_FORCE = (() => {
@@ -2015,13 +2062,6 @@ const Q_FORCE = (() => {
 // The shadow gets CHEAPER on a weak phone, it never switches itself off: a
 // player who cannot tell why the street went flat is worse than a softer shadow.
 // 2048 over 236 m -> 1024 over 236 m -> 1024 over 104 m -> 512 over 104 m.
-const SHADOW_STEPS = [
-  { size: 2048, sh: 118 },
-  { size: 1024, sh: 118 },
-  { size: 1024, sh: 52 },
-  { size: 512, sh: 52 },
-];
-let shadowStep = 0;
 function applyShadowStep(n) {
   n = Math.max(0, Math.min(SHADOW_STEPS.length - 1, n));
   if (n === shadowStep) return;
@@ -2035,7 +2075,7 @@ function applyShadowStep(n) {
 }
 function adaptQuality(dt, f) {
   if (SHADOW_TEST) return;
-  if (Q_FORCE !== null) { if (qLevel === 0) { qLevel = Q_FORCE; if (qLevel >= 1) renderer.setPixelRatio(1); applyShadowStep(qLevel >= 2 ? 2 : qLevel); } return; }
+  if (Q_FORCE !== null) { if (!qForced) { qForced = true; qLevel = Q_FORCE; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q_FORCE >= 2 ? 1 : TIER_CFG.pr)); applyShadowStep(Q_FORCE >= 2 ? 2 : Q_FORCE); } return; }
   qTimer += dt;
   if (qTimer < 1.6 || qLevel >= 3) return;
   qTimer = 0;
@@ -2636,6 +2676,35 @@ function lodUpdate(dt, x, z) {
     if (m.computeBoundingSphere) m.computeBoundingSphere();
   }
 }
+
+window.__perfStats = () => {
+  const r = renderer;
+  let texBytes = 0, texCount = 0;
+  const seen = new Set();
+  scene.traverse((o) => {
+    if (!o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      for (const k in m) {
+        const v = m[k];
+        if (v && v.isTexture && !seen.has(v.uuid)) {
+          seen.add(v.uuid); texCount++;
+          const im = v.image;
+          if (im && im.width) texBytes += im.width * im.height * 4;
+        }
+      }
+    }
+  });
+  return {
+    tier: TIER.level, gpu: TIER.gpu, mem: TIER.mem, cores: TIER.cores,
+    calls: r.info.render.calls, tris: r.info.render.triangles,
+    programs: r.info.programs ? r.info.programs.length : -1,
+    gpuTextures: r.info.memory.textures, geometries: r.info.memory.geometries,
+    texCount, texMB: +(texBytes / 1048576).toFixed(1),
+    pr: r.getPixelRatio(), shadowStep, fogFar: CFG.fogFar, aiCars: aiCars.length,
+    heapMB: (performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null),
+  };
+};
 
 window.__game = { scene, camera, renderer, car, colliders, CFG, TL, updateTraffic, updateCar, keys, aiCars, PEDS, aiBodies, DAYNIGHT, LAMPS, AUDIO, MISSIONS, UPGR, halos, heads, lodUpdate, LOD };
 upgradeAssets();

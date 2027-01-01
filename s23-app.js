@@ -109,13 +109,16 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe8c8, 2.1);
 sun.position.set(-38, 240, 32);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 400;
-const SH = 55;
+sun.shadow.camera.far = 620;
+// the sun sits low, so a building's shadow is several times its height: the
+// frustum has to reach far enough sideways to contain the casters themselves
+const SH = 118;
 sun.shadow.camera.left = -SH; sun.shadow.camera.right = SH;
 sun.shadow.camera.top = SH; sun.shadow.camera.bottom = -SH;
-sun.shadow.bias = -0.0006;
+sun.shadow.bias = -0.0009;
+sun.shadow.normalBias = 0.035;
 scene.add(sun);
 scene.add(sun.target);
 
@@ -184,12 +187,13 @@ function asphaltTexture() {
     g.fillStyle = 'rgba(24,24,26,0.20)';
     g.fillRect(x, y, len, 3 + Math.random() * 4);
   }
-  // hairline cracks
-  for (let i = 0; i < 8; i++) {
-    g.strokeStyle = 'rgba(26,26,26,0.5)'; g.lineWidth = 1;
+  // no long cracks: at road scale a 1 px stroke becomes a 4 cm dark worm that
+  // tiles into a continuous tear along the lane. Keep only faint short hairlines.
+  for (let i = 0; i < 4; i++) {
+    g.strokeStyle = 'rgba(60,58,56,0.22)'; g.lineWidth = 1;
     let x = Math.random() * 256, y = Math.random() * 256;
     g.beginPath(); g.moveTo(x, y);
-    for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 24; y += (Math.random() - 0.5) * 24; g.lineTo(x, y); }
+    for (let k = 0; k < 3; k++) { x += (Math.random() - 0.5) * 10; y += (Math.random() - 0.5) * 10; g.lineTo(x, y); }
     g.stroke();
   }
   return c;
@@ -812,8 +816,22 @@ function addFacadeDetail(cx, cz, w, d, h, rotY, outX, outZ) {
   }
 }
 
+// the same facade twice in a row is what makes a street look copy-pasted
+const recentFacade = [];
+function pickFacade(variant) {
+  const n = upper.length;
+  let v = variant % n;
+  for (let k = 0; k < n; k++) {
+    v = (variant + k * 5) % n;
+    if (recentFacade.indexOf(v) < 0) break;
+  }
+  recentFacade.push(v);
+  if (recentFacade.length > 3) recentFacade.shift();
+  return v;
+}
+
 function pushBuilding(cx, cz, w, d, h, variant, rotY, outX, outZ) {
-  const ui = variant % upper.length;
+  const ui = pickFacade(variant);
   const si = Math.floor(rnd() * lower.length);
   const u = upper[ui][(cx >= 0 ? 1 : 0) + (cz >= 0 ? 2 : 0)];
   const l = lower[si];
@@ -1624,7 +1642,13 @@ function updateCar(dt) {
   const fovT = 62 + 11 * r;
   if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
 
-  sun.position.set(car.pos.x - 38 * DAYNIGHT.side, 240 * DAYNIGHT.elev, car.pos.z + 32 * DAYNIGHT.side);
+  // LOW afternoon sun. A light at 78 degrees drops every shadow under its own
+  // building, which is why the asphalt read as flat. Rake it across the street
+  // instead: fixed bearing, elevation driven by the day cycle.
+  const sunE = (13 + 20 * DAYNIGHT.f) * Math.PI / 180, sunR = 260;
+  sun.position.set(car.pos.x - Math.cos(sunE) * sunR * 0.74,
+                   Math.sin(sunE) * sunR,
+                   car.pos.z + Math.cos(sunE) * sunR * 0.67);
   sun.target.position.set(car.pos.x, 0, car.pos.z);
 
   const kmh = Math.max(0, Math.round(car.speed * 3.6));
@@ -2408,13 +2432,18 @@ function lodReg(mesh, r) {
     col: mesh.instanceColor ? Float32Array.from(mesh.instanceColor.array.subarray(0, n * 3)) : null,
   });
 }
-[platforms, tanks, bulkheads, parapets, roofAC, dryLines, dryCloth, bollards, planters,
- leaves, bShadow, roofs, balconies, shades, acUnits, dishes, bins, carts, kiosks,
+// building bodies, roofs, pavements and shopfronts run out to the fog line:
+// dropping them at 145 m was what made the city stop dead after ~200 m
+const FAR_LOD = 780;
+upper.forEach((arr) => arr.forEach((m) => lodReg(m, FAR_LOD)));
+lower.forEach((m) => lodReg(m, FAR_LOD));
+fronts.forEach((m) => lodReg(m, FAR_LOD));
+[platforms, roofs].forEach((m) => lodReg(m, FAR_LOD));
+// small props stay on the tight ring: they are invisible past the fog anyway
+[tanks, bulkheads, parapets, roofAC, dryLines, dryCloth, bollards, planters,
+ leaves, bShadow, balconies, shades, acUnits, dishes, bins, carts, kiosks,
  lamps, arms, heads, parkBodies, parkCabins, parkWheels].forEach((m) => lodReg(m));
 awnings.forEach((m) => lodReg(m));
-upper.forEach((arr) => arr.forEach((m) => lodReg(m)));
-lower.forEach((m) => lodReg(m));
-fronts.forEach((m) => lodReg(m));
 
 let lodAcc = 0;
 function lodUpdate(dt, x, z) {

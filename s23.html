@@ -26,6 +26,12 @@
   #start h1{margin:0;font-size:26px;letter-spacing:1px;text-align:center}
   #start h1 small{display:block;font-size:12px;opacity:.65;letter-spacing:0;margin-top:6px;font-weight:400}
   #go{width:100%;max-width:420px;padding:15px;border-radius:14px;border:0;background:linear-gradient(90deg,#2f8fd6,#4fc3f7);color:#04121f;font:700 17px system-ui;cursor:pointer}
+  #steerPick{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px;align-items:center}
+  #steerPick .lbl{font-size:13px;opacity:.75}
+  #steerPick .row{display:flex;gap:8px;width:100%}
+  #steerPick button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid rgba(120,200,255,.35);background:rgba(10,16,26,.6);color:#cfe6ff;font:600 14px system-ui;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #steerPick button.sel{background:linear-gradient(90deg,#2f8fd6,#4fc3f7);color:#04121f;border-color:transparent}
+  #steerNote{font-size:12px;opacity:.7;text-align:center;min-height:15px;color:#ffd9a0}
 </style>
 </head>
 <body>
@@ -34,6 +40,15 @@
 <div id="hud"><div id="speed"><span id="speedVal">0</span> <small>كم/س</small></div></div>
 <div id="start">
   <h1>كايرو رَش<small>نسخة جديدة — بناء من الأول</small></h1>
+  <div id="steerPick">
+    <div class="lbl">الدركسون</div>
+    <div class="row">
+      <button data-mode="btn" class="sel">أزرار</button>
+      <button data-mode="tilt">ميل الموبايل</button>
+      <button data-mode="both">الاتنين</button>
+    </div>
+    <div id="steerNote"></div>
+  </div>
   <button id="go">يلا ننطلق</button>
 </div>
 <div id="padwrap">
@@ -45,6 +60,6 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js" } }
 </script>
-<script type="module" src="./s23-app.js?v=73"></script>
+<script type="module" src="./s23-app.js?v=74"></script>
 </body>
 </html>

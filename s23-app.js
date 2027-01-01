@@ -1547,6 +1547,82 @@ function bindPad(id, key) {
 bindPad('btnGas', 'gas'); bindPad('btnBrake', 'brake');
 bindPad('btnLeft', 'left'); bindPad('btnRight', 'right');
 
+// ---------- steering: buttons / phone tilt / both (choice kept on the device)
+const STEER = (() => {
+  const KEY = 'cairoRush.s23.steer';
+  const MODES = ['btn', 'tilt', 'both'];
+  let mode = 'btn';
+  try { const v = localStorage.getItem(KEY); if (MODES.indexOf(v) >= 0) mode = v; } catch (e) {}
+  let raw = 0, val = 0, base = null, got = false, listening = false;
+  const DEAD = 3, SPAN = 24;          // degrees of dead zone / degrees to full lock
+
+  function onOrient(e) {
+    const g = e.gamma;
+    if (g === null || g === undefined || !isFinite(g)) return;
+    got = true;
+    if (base === null) base = g;
+    const d = g - base;
+    // re-centre very slowly so holding a tilt does not keep steering harder
+    base += d * 0.0016;
+    const a = Math.abs(d);
+    raw = a < DEAD ? 0 : Math.sign(d) * Math.min(1, (a - DEAD) / SPAN);
+  }
+
+  function listen() {
+    if (listening) return;
+    listening = true;
+    addEventListener('deviceorientation', onOrient, true);
+  }
+
+  // must be called from a user gesture: iOS asks for motion permission there
+  async function arm() {
+    if (mode === 'btn') return;
+    let ok = true;
+    try {
+      const D = window.DeviceOrientationEvent;
+      if (D && typeof D.requestPermission === 'function') ok = (await D.requestPermission()) === 'granted';
+    } catch (e) { ok = false; }
+    if (ok) listen();
+    setTimeout(() => {
+      if (!got) {
+        const n = document.getElementById('steerNote');
+        if (n) n.textContent = ok ? 'مفيش قراءة ميل من الجهاز ده — استخدم الأزرار' : 'الجهاز رفض صلاحية الميل — استخدم الأزرار';
+      }
+    }, 3000);
+  }
+
+  function sync() {
+    const l = document.getElementById('btnLeft'), r = document.getElementById('btnRight');
+    const hide = (mode === 'tilt');
+    if (l) l.style.display = hide ? 'none' : '';
+    if (r) r.style.display = hide ? 'none' : '';
+    document.querySelectorAll('#steerPick button').forEach((b) => {
+      b.classList.toggle('sel', b.getAttribute('data-mode') === mode);
+    });
+  }
+
+  function set(m) {
+    if (MODES.indexOf(m) < 0) return;
+    mode = m;
+    try { localStorage.setItem(KEY, m); } catch (e) {}
+    sync();
+    if (m !== 'btn') arm();
+  }
+
+  document.querySelectorAll('#steerPick button').forEach((b) => {
+    b.addEventListener('click', () => set(b.getAttribute('data-mode')));
+  });
+  sync();
+
+  return {
+    set, arm, sync,
+    get mode() { return mode; },
+    get active() { return mode !== 'btn' && got; },
+    // smoothed -1..1, already dead-zoned
+    step(dt) { val += (raw - val) * Math.min(1, dt * 7); return val; },
+  };
+})();
+
 // drag steering anywhere on the road
 let dragId = null, dragX = 0;
 canvas.addEventListener('pointerdown', (e) => {
@@ -1590,7 +1666,11 @@ function updateCar(dt) {
   const left = touch.left || keys['arrowleft'] || keys['a'];
   const right = touch.right || keys['arrowright'] || keys['d'];
 
-  const steerTarget = (right ? 1 : 0) - (left ? 1 : 0);
+  let steerTarget = (right ? 1 : 0) - (left ? 1 : 0);
+  // tilt wins whenever the phone is actually tilted past the dead zone, so
+  // "both" still lets the player grab the buttons in a tight turn
+  const tv = STEER.active ? STEER.step(dt) : 0;
+  if (Math.abs(tv) > 0.02) steerTarget = tv;
   car.steer += (steerTarget * 1 - car.steer) * Math.min(1, dt * 9);
 
   if (gas) {
@@ -2366,7 +2446,7 @@ const AUDIO = (() => {
 const startEl = document.getElementById('start');
 if (startEl) {
   const go = document.getElementById('go');
-  if (go) go.addEventListener('click', () => { startEl.style.display = 'none'; AUDIO.init(); });
+  if (go) go.addEventListener('click', () => { startEl.style.display = 'none'; AUDIO.init(); STEER.arm(); });
 }
 
 

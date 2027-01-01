@@ -1911,19 +1911,44 @@ const UPGR = (() => {
 let last = performance.now();
 let acc = 0, frames = 0, fps = 0;
 let qLevel = 0, qTimer = 0;
-// ?shadows=1 is a test override only: it freezes the auto quality ladder so the
-// shadow pass stays on while we look at it. Normal play is unchanged.
+// ?shadows=1 freezes the ladder (test only); ?q=N pins a specific level.
 const SHADOW_TEST = (() => { try { return new URLSearchParams(location.search).get('shadows') === '1'; } catch (e) { return false; } })();
+const Q_FORCE = (() => {
+  try { const v = new URLSearchParams(location.search).get('q'); return v === null ? null : Math.max(0, Math.min(3, parseInt(v, 10) || 0)); }
+  catch (e) { return null; }
+})();
+// The shadow gets CHEAPER on a weak phone, it never switches itself off: a
+// player who cannot tell why the street went flat is worse than a softer shadow.
+// 2048 over 236 m -> 1024 over 236 m -> 1024 over 104 m -> 512 over 104 m.
+const SHADOW_STEPS = [
+  { size: 2048, sh: 118 },
+  { size: 1024, sh: 118 },
+  { size: 1024, sh: 52 },
+  { size: 512, sh: 52 },
+];
+let shadowStep = 0;
+function applyShadowStep(n) {
+  n = Math.max(0, Math.min(SHADOW_STEPS.length - 1, n));
+  if (n === shadowStep) return;
+  shadowStep = n;
+  const st = SHADOW_STEPS[n];
+  sun.shadow.mapSize.set(st.size, st.size);
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  const c = sun.shadow.camera;
+  c.left = -st.sh; c.right = st.sh; c.top = st.sh; c.bottom = -st.sh;
+  c.updateProjectionMatrix();
+}
 function adaptQuality(dt, f) {
   if (SHADOW_TEST) return;
+  if (Q_FORCE !== null) { if (qLevel === 0) { qLevel = Q_FORCE; if (qLevel >= 1) renderer.setPixelRatio(1); applyShadowStep(qLevel >= 2 ? 2 : qLevel); } return; }
   qTimer += dt;
   if (qTimer < 1.6 || qLevel >= 3) return;
   qTimer = 0;
   if (f >= 30) return;
   qLevel++;
   if (qLevel === 1) renderer.setPixelRatio(1);
-  else if (qLevel === 2) { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  else { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+  else if (qLevel === 2) applyShadowStep(1);
+  else applyShadowStep(2);
 }
 
 // ---------- working traffic lights (instanced: 5 draw calls total)
